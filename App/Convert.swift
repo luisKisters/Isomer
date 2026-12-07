@@ -33,6 +33,25 @@ final class Converter {
         if let p = process, p.isRunning { p.terminate() }
     }
 
+    /// Hidden folders of running conversions, so quitting the app can clean them up
+    private var workFolders: Set<URL> = []
+
+    /// App is quitting: stop the helper program (it would otherwise keep running on its own) and remove unfinished files
+    func shutdown() {
+        lock.lock()
+        cancelled = true
+        let p = process
+        let folders = workFolders
+        lock.unlock()
+        if let p, p.isRunning {
+            p.terminate()
+            let deadline = Date().addingTimeInterval(2)
+            while p.isRunning && Date() < deadline { usleep(20_000) }
+            if p.isRunning { kill(p.processIdentifier, SIGKILL) }
+        }
+        for f in folders { try? fm.removeItem(at: f) }
+    }
+
     // MARK: Entry point
 
     func perform(_ action: String, _ input: [URL], to dir: URL? = nil) throws {
@@ -125,7 +144,11 @@ final class Converter {
         // own hidden folder, so leftovers from helper tools are reliably removed too
         let work = dir.appendingPathComponent(".umwandeln-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: work, withIntermediateDirectories: false)
-        defer { try? fm.removeItem(at: work) }
+        lock.lock(); workFolders.insert(work); lock.unlock()
+        defer {
+            try? fm.removeItem(at: work)
+            lock.lock(); workFolders.remove(work); lock.unlock()
+        }
         let tmp = work.appendingPathComponent("ausgabe").appendingPathExtension(ext)
         try body(tmp)
         if cancelled { throw Fail(L("Abgebrochen", "Cancelled")) }
@@ -354,7 +377,7 @@ final class Converter {
 
     /// WebP via cwebp; lossless if quality is nil and the image has transparency or comes from PNG
     func writeWebP(_ img: CGImage, to url: URL, quality: Double?, lossless: Bool = false) throws {
-        let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+        let tmp = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".png")
         defer { try? fm.removeItem(at: tmp) }
         try write(img, to: tmp, ext: "png", quality: nil)
         var args = ["-quiet", "-mt", "-metadata", "icc"]
@@ -406,7 +429,7 @@ final class Converter {
                 let input = ext == "png" ? file : nil
                 try produce(dir, name, "png") { out in
                     var src = input
-                    let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+                    let tmp = out.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".png")
                     defer { try? fm.removeItem(at: tmp) }
                     if src == nil { try write(try oriented(s), to: tmp, ext: "png", quality: nil); src = tmp }
                     // 98/99 = quality not reachable / not smaller
@@ -519,7 +542,7 @@ final class Converter {
             case "webp":
                 try writeWebP(img, to: out, quality: small ? 0.75 : nil, lossless: !small && ["png", "gif", "bmp", "tiff"].contains(ext))
             case "png" where small:
-                let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+                let tmp = out.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".png")
                 defer { try? fm.removeItem(at: tmp) }
                 try write(img, to: tmp, ext: "png", quality: nil, props: props)
                 let code = try run("pngquant", ["--quality=65-92", "--speed", "1", "--skip-if-larger", "--force"] + (strip ? ["--strip"] : [])
@@ -569,14 +592,25 @@ final class Converter {
         let dir = files[0].deletingLastPathComponent()
         try produce(dir, L("Zusammengefügt", "Merged"), "pdf") { out in
             var pages: [PDFPage] = []
+            var sources: [PDFDocument] = []   // keep the documents alive that the pages belong to
             for (i, f) in files.enumerated() {
                 if cancelled { return }
                 progress(Double(i) / Double(files.count))
                 if Kinds.kind(f) == .pdf {
                     let d = try openPDF(f)
+                    sources.append(d)
                     for n in 0..<d.pageCount { if let p = d.page(at: n) { pages.append(p) } }
                 } else {
-                    pages.append(try pdfPage(f))
+                    // image page written to a file right away, so decoded images don't pile up in memory
+                    let part = out.deletingLastPathComponent().appendingPathComponent("seite-\(i).pdf")
+                    try autoreleasepool {
+                        let single = PDFDocument()
+                        single.insert(try pdfPage(f), at: 0)
+                        guard single.write(to: part) else { throw Fail(L("PDF konnte nicht gespeichert werden", "Couldn’t save the PDF")) }
+                    }
+                    guard let d = PDFDocument(url: part), let p = d.page(at: 0) else { throw Fail(L("PDF konnte nicht gespeichert werden", "Couldn’t save the PDF")) }
+                    sources.append(d)
+                    pages.append(p)
                 }
             }
             try save(pages, to: out)
@@ -669,7 +703,7 @@ final class Converter {
                     "-dDownsampleColorImages=true", "-dColorImageResolution=\(res)", "-dColorImageDownsampleThreshold=1.3",
                     "-dDownsampleGrayImages=true", "-dGrayImageResolution=\(res)", "-dGrayImageDownsampleThreshold=1.3",
                     "-dDownsampleMonoImages=true", "-dMonoImageResolution=300",
-                    "-sOutputFile=\(out.path)", file.path,
+                    "-sOutputFile=" + out.path.replacingOccurrences(of: "%", with: "%%"), file.path,   // gs reads % in the output name as a page-number format
                 ])
                 try requireSmaller(out, than: file, strong ? L("\(file.lastPathComponent) ist schon gut komprimiert.", "\(file.lastPathComponent) is already well compressed.") : L("\(file.lastPathComponent) ist schon gut komprimiert. „Stark verkleinern“ holt vielleicht noch mehr heraus.", "\(file.lastPathComponent) is already well compressed. “Make much smaller” may still help."))
             }
@@ -708,9 +742,9 @@ final class Converter {
             if part.contains("-") {
                 let ends = part.split(separator: "-", omittingEmptySubsequences: false)
                 guard ends.count == 2 else { throw Fail(L("„\(part)“ verstehe ich nicht. Beispiel: 1-3, 5, 8-", "Can’t read “\(part)”. Example: 1-3, 5, 8-")) }
-                let a = Int(ends[0]) ?? 1
+                let a: Int? = ends[0].isEmpty ? 1 : Int(ends[0])
                 let b = ends.count > 1 && !ends[1].isEmpty ? Int(ends[1]) : count
-                guard let b, a >= 1, b <= count, a <= b else { throw Fail(L("„\(part)“ passt nicht (das PDF hat \(count) Seiten).", "“\(part)” is out of range (the PDF has \(count) pages).")) }
+                guard let a, let b, a >= 1, b <= count, a <= b else { throw Fail(L("„\(part)“ passt nicht (das PDF hat \(count) Seiten).", "“\(part)” is out of range (the PDF has \(count) pages).")) }
                 result += (a...b).map { $0 - 1 }
             } else {
                 guard let n = Int(part), n >= 1, n <= count else { throw Fail(L("„\(part)“ passt nicht (das PDF hat \(count) Seiten).", "“\(part)” is out of range (the PDF has \(count) pages).")) }
@@ -829,7 +863,10 @@ final class Converter {
             try produce(dir, baseName(file, "\(n)p"), outExt) { try ffmpeg(file, args, out: $0, duration: p.duration) }
 
         case "mute":
-            try produce(dir, baseName(file, L("ohne Ton", "no sound")), file.pathExtension.lowercased()) {
+            // containers ffmpeg knows by extension; anything else (e.g. .divx) goes into MKV, which holds any codec
+            let known: Set<String> = ["mp4", "mov", "m4v", "mkv", "webm", "avi", "mpg", "mpeg", "3gp", "flv", "ogv", "wmv", "asf", "mts", "m2ts", "mxf", "vob", "f4v"]
+            let muteExt = known.contains(file.pathExtension.lowercased()) ? file.pathExtension.lowercased() : "mkv"
+            try produce(dir, baseName(file, L("ohne Ton", "no sound")), muteExt) {
                 try ffmpeg(file, ["-map", "0:v", "-c", "copy", "-an", "-map_metadata", "0"], out: $0, duration: p.duration)
             }
 
