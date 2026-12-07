@@ -1,0 +1,46 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Kreis.svg",
+          "name": "Kreis",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.1
+      },
+      "specular": true
+    },
+    {
+      "layers": [
+        {
+          "image-name": "Pixel.svg",
+          "name": "Pixel",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "specular": true
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  },
+  "fill": "automatic"
+}
