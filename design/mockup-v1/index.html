@@ -389,10 +389,37 @@ button.pill:hover { background: var(--ctl-hover); }
 .sys-apple .tg.tg-chip { border: 0; background: var(--raised); color: var(--fg1); box-shadow: var(--btn-shadow); }
 .sys-apple .tg.tg-chip.on { background: var(--acc); color: var(--on-acc); }
 
+
+/* macOS 26 (Tahoe), measured from the real app: capsule controls, flat fills, pop-up without the blue box, bigger window corners */
+.sys-apple .win { border-radius: 16px; }
+.sys-apple .ttl { color: var(--fg3); }
+.sys-apple .btn, .sys-apple .pill, .sys-apple .tile { border-radius: calc(var(--h) / 2); }
+.sys-apple .mb { padding-right: 10px; }
+.sys-apple .mb > svg { background: none; color: var(--fg3); padding: 0; width: 12px; height: 12px; margin-left: auto; }
+.sys-apple .seg { border-radius: calc(var(--h) / 2); } .sys-apple .sg { border-radius: calc(var(--h) / 2 - 2px); }
+.sys-apple .sg.on { background: var(--seg-on); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.sys-apple .menu { border-radius: 12px; padding: 6px; }
+.sys-apple .mi { border-radius: 6px; height: 24px; }
+.sys-apple .btn[disabled] { opacity: .45; }
+/* round 3 form, as in System Settings */
+.frow.col { flex-direction: column; align-items: stretch; height: auto; padding: 10px 0; gap: 8px; }
+.frl { display: flex; justify-content: space-between; align-items: baseline; }
+.frl2 { display: flex; flex-direction: column; gap: 1px; min-width: 0; text-align: left; }
+.frl2 .t4, .frl2 .t3 { font-size: var(--fs3); }
+.frow:has(.frl2 > :nth-child(2)) { height: 48px; }
+.fpop { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 2px 0 8px; color: var(--fg3); font-size: var(--fs2); border-radius: 6px; }
+.fpop:hover { background: var(--hover); color: var(--fg1); }
+.fpop svg { width: 12px; height: 12px; }
+.sl3 { display: flex; align-items: center; gap: 10px; }
+.sl3 .t4 { font-size: var(--fs3); color: var(--fg3); }
+.rng { -webkit-appearance: none; appearance: none; flex: 1; height: 20px; background: transparent; margin: 0; }
+.rng::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--acc) 0 var(--f), var(--selected) var(--f) 100%); }
+.rng::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.3); }
+.seg.q3 { width: 100%; } .seg.q3 .sg { flex: 1; justify-content: center; }
 /* round 3: the options */
 .odot { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin-left: 2px; flex: none; }
 .btn .chev { display: inline-flex; color: var(--fg3); margin-left: 2px; }
-.fgroup { width: 100%; background: var(--raised); background: color-mix(in srgb, var(--fg1) 5%, transparent); border: .5px solid var(--hairS); border-radius: 10px; padding: 0 12px; text-align: left; }
+.fgroup { width: 100%; background: color-mix(in srgb, var(--fg1) 4%, transparent); border: .5px solid var(--hair); border-radius: 12px; padding: 0 12px; text-align: left; }
 .frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 40px; font-size: var(--fs2); color: var(--fg1); }
 .frow + .frow { border-top: .5px solid var(--hairS); }
 .frow.tg { height: 40px; }
@@ -415,7 +442,8 @@ button.pill:hover { background: var(--ctl-hover); }
 .chip3:hover { color: var(--fg1); }
 .chip3.on { background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc); }
 .chip3 svg { width: 10px; height: 10px; }
-.sum3 { display: inline-flex; align-items: baseline; gap: 0; white-space: nowrap; }
+.sum3 { display: block; max-width: 330px; white-space: normal; text-align: center; line-height: 1.45; }
+.menu.m3 { max-height: none; }
 .lnk { color: var(--acc); font-size: var(--fs3); padding: 0; }
 .lnk:hover { text-decoration: underline; }
 .desk.sys-apple, .desk.sys-apple.plate-fill, .desk.sys-apple.plate-both { --fillc: color-mix(in srgb, var(--acc) 22%, transparent); }
@@ -489,6 +517,11 @@ const DECISIONS = [
     ['chips', 'Small tags under the file, no Options button', 'Under the name, one tag per option: “Original size ⌃⌄”, “Smaller file”, “No location”. Click a tag to turn it on; it turns blue. The size tag opens a short menu. Everything is visible at once.'],
     ['summary', 'One line under the file says what happens', 'Under the name a quiet line: “Original size · keeps location · Change…”. Change… opens the popover form. Nothing new in the bar.'],
     ['menu', 'Now: a menu with checkmarks', 'What the app has today: Options opens a menu with “Size” and the sizes, then the on/off items with checkmarks.'],
+  ] },
+  { r3: 1, id: 'qualCtl', name: 'Quality, where it changes something', fb: 'ich will das mein wo es sinnergibt die quality oder res anpassen kann ykwim? halt nur wo es fr sin ergibt', note: 'Quality shows only for formats that lose detail to get smaller: JPEG, HEIC, WebP, AVIF, MP4, MOV, WebM, MP3, M4A, Opus. PNG gets “Fewer colours” instead; TIFF, WAV, FLAC, AIFF and PDF get no quality. Size or resolution shows for images and videos. “About 1.1 MB” follows your choice. Try it in “Options open” (WebP) and “A video”.', scene: 'options', hl: '.win.live .q3, .win.live .rng, .win.live [data-v="qual"]', opts: [
+    ['slider', 'A slider from Smaller to Better', 'Like “Export” in Preview: a slider with four steps, Smaller on the left, Better on the right, and the expected file size above it.'],
+    ['levels', 'A pop-up: Best, High, Medium, Small', 'A pop-up like Size. For audio it names the bit rate, “High · 256 kbps”.'],
+    ['seg', 'Four buttons in a row', 'A segmented control: Small · Medium · High · Best. All steps visible.'],
   ] },
   { r2: 1, g: 'Round 2 (from your note)', id: 'system', name: 'Design system', fb: 'mach auch vom color schene und design system so wie apple eine iteration … ich willk eine iteration haben wo es das offizelel apple design system für sachen nutzt und auch die farben und so', note: 'Apple replaces the locked look, corners, buttons, typeface and text sizes. The layout and every other pick stay.', scene: 'ready', hl: '.win.live', opts: [
     ['apple', 'Apple macOS, large controls (28)', 'Apple’s system colours (window background, label colours, separator, the system blue), SF Pro 15 · 13 · 11, push buttons with a soft shadow, the blue default button, pop-up buttons with the blue chevron box, blue selection in menus, blue switches and checkboxes, a blue progress bar. Large control size, 28 px, as in apps with one main action.'],
@@ -690,8 +723,8 @@ const FONTS = { geist: [GEIST, GEIST], mono: [GEIST, 'ui-monospace, "SF Mono", M
 const MOTION = { fade: 160, rise: 180, scale: 200, instant: 0 };
 // Apple macOS system colours (NSColor), as sRGB.
 const APPLE = {
-  dark: { dark: 1, name: 'macOS Dark', bg: '#323232', surface: '#2A2A2A', raised: '#636363', raisedHover: '#7A7A7A', pop: 'rgba(42,42,42,.8)', popHover: '#0A84FF', hover: 'rgba(255,255,255,.07)', selected: 'rgba(255,255,255,.16)', fg1: 'rgba(255,255,255,.85)', fg2: 'rgba(255,255,255,.85)', fg3: 'rgba(255,255,255,.55)', fg4: 'rgba(255,255,255,.25)', hair: 'rgba(255,255,255,.1)', hairS: 'rgba(255,255,255,.16)', cap: 'rgba(255,255,255,.25)', focus: 'rgba(10,132,255,.5)', acc: '#0A84FF', onAcc: '#FFFFFF', ok: '#32D74B', field: '#1E1E1E', segTrack: 'rgba(255,255,255,.08)', segOn: '#636363', btnShadow: 'inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px rgba(0,0,0,.3), 0 .5px 1.5px rgba(0,0,0,.3)', accShadow: 'inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px rgba(0,0,0,.25), 0 .5px 1.5px rgba(0,0,0,.3)', deskA: '#11151C', deskB: '#2C3442', deskFg: '#E8E8EA', winEdge: 'rgba(255,255,255,.22)', shadow: 'rgba(0,0,0,.5)' },
-  light: { dark: 0, name: 'macOS Light', bg: '#ECECEC', surface: '#E1E1E1', raised: '#FFFFFF', raisedHover: '#E6E6E6', pop: 'rgba(246,246,246,.82)', popHover: '#007AFF', hover: 'rgba(0,0,0,.05)', selected: 'rgba(0,0,0,.1)', fg1: 'rgba(0,0,0,.85)', fg2: 'rgba(0,0,0,.85)', fg3: 'rgba(0,0,0,.5)', fg4: 'rgba(0,0,0,.25)', hair: 'rgba(0,0,0,.1)', hairS: 'rgba(0,0,0,.15)', cap: 'rgba(0,0,0,.2)', focus: 'rgba(0,122,255,.5)', acc: '#007AFF', onAcc: '#FFFFFF', ok: '#28CD41', field: '#FFFFFF', segTrack: 'rgba(0,0,0,.06)', segOn: '#FFFFFF', btnShadow: '0 0 0 .5px rgba(0,0,0,.14), 0 .5px 1.5px rgba(0,0,0,.16)', accShadow: '0 0 0 .5px rgba(0,0,0,.1), 0 .5px 1.5px rgba(0,0,0,.18)', deskA: '#A7B6C6', deskB: '#E2E8EE', deskFg: '#1D1D20', winEdge: 'rgba(0,0,0,.16)', shadow: 'rgba(0,0,0,.22)' },
+  dark: { dark: 1, name: 'macOS 26 Dark', bg: '#1E1E1E', surface: '#262626', raised: '#2F2F2F', raisedHover: '#3A3A3A', pop: 'rgba(40,40,40,.86)', popHover: '#0A84FF', hover: 'rgba(255,255,255,.07)', selected: 'rgba(255,255,255,.16)', fg1: 'rgba(255,255,255,.88)', fg2: 'rgba(255,255,255,.88)', fg3: 'rgba(255,255,255,.55)', fg4: 'rgba(255,255,255,.3)', hair: 'rgba(255,255,255,.08)', hairS: 'rgba(255,255,255,.12)', cap: 'rgba(255,255,255,.25)', focus: 'rgba(52,120,247,.5)', acc: '#3478F7', onAcc: '#FFFFFF', ok: '#32D74B', field: '#1E1E1E', segTrack: '#2F2F2F', segOn: '#5A5A5A', btnShadow: 'none', accShadow: 'none', deskA: '#11151C', deskB: '#2C3442', deskFg: '#E8E8EA', winEdge: 'rgba(255,255,255,.22)', shadow: 'rgba(0,0,0,.5)' },
+  light: { dark: 0, name: 'macOS 26 Light', bg: '#FFFFFF', surface: '#F5F5F5', raised: '#ECECEC', raisedHover: '#E0E0E0', pop: 'rgba(250,250,250,.86)', popHover: '#007AFF', hover: 'rgba(0,0,0,.05)', selected: 'rgba(0,0,0,.1)', fg1: 'rgba(0,0,0,.86)', fg2: 'rgba(0,0,0,.86)', fg3: 'rgba(0,0,0,.5)', fg4: 'rgba(0,0,0,.3)', hair: 'rgba(0,0,0,.07)', hairS: 'rgba(0,0,0,.1)', cap: 'rgba(0,0,0,.2)', focus: 'rgba(52,120,247,.5)', acc: '#3478F7', onAcc: '#FFFFFF', ok: '#28CD41', field: '#FFFFFF', segTrack: '#ECECEC', segOn: '#FFFFFF', btnShadow: 'none', accShadow: 'none', deskA: '#A7B6C6', deskB: '#E2E8EE', deskFg: '#1D1D20', winEdge: 'rgba(0,0,0,.16)', shadow: 'rgba(0,0,0,.22)' },
 };
 const SF = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
 const isApple = () => C('system') !== 'horion';
@@ -756,13 +789,27 @@ function defFmt(ids) {
   const m = mode(ids), e = extOf(FILES[ids[0]].name);
   return { image: ids.every(id => extOf(FILES[id].name) === 'jpg') ? 'png' : 'jpg', video: e === 'mp4' ? 'mov' : 'mp4', audio: e === 'm4a' ? 'mp3' : 'm4a', media: 'mp3', pdf: 'compress', document: 'pdf', merge: 'merge' }[m];
 }
+// What can be set for the chosen format: only what changes the result (round 3)
+const LOSSY_IMG = ['jpg', 'heic', 'webp', 'avif'], VIDEO_OUT = ['mp4', 'mov', 'webm'], LOSSY_AUD = ['mp3', 'm4a', 'opus'];
 function extras(st) {
-  const m = mode(st.files);
-  if (m === 'image') return { sizes: [['orig', 'Original'], ['4k', '4K'], ['hd', 'Full HD'], ['half', 'Half']], toggles: [['small', 'Reduce file size'], ['strip', 'Remove location and camera data']] };
-  if (m === 'video') return { sizes: [['orig', 'Original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], toggles: [['small', 'Reduce file size'], ['mute', 'Remove sound']] };
-  if (m === 'audio' || m === 'media') return { sizes: null, toggles: [['small', 'Reduce file size']] };
+  const m = mode(st.files), f = fmtOf(st).id;
+  if (m === 'image') {
+    if (f === 'pdf' || f === 'merge') return null;
+    const x = { sizes: [['orig', 'Original'], ['4k', '4K'], ['hd', 'Full HD'], ['half', 'Half']], quality: LOSSY_IMG.includes(f) ? 'image' : null, toggles: [] };
+    if (f === 'png') x.toggles.push(['small', 'Fewer colours', 'Much smaller, for graphics and screenshots']);
+    if (f !== 'gif') x.toggles.push(['strip', 'Remove location and camera data', '']);
+    return x;
+  }
+  if (m === 'video') {
+    if (VIDEO_OUT.includes(f)) return { sizes: [['orig', 'Original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], quality: 'video', toggles: [['mute', 'Remove sound', '']] };
+    if (f === 'gif') return { sizes: [['orig', 'Original'], ['720', '720p'], ['480', '480p']], quality: null, toggles: [] };
+    return LOSSY_AUD.includes(f) ? { sizes: null, quality: 'audio', toggles: [] } : null;
+  }
+  if (m === 'audio' || m === 'media') return LOSSY_AUD.includes(f) ? { sizes: null, quality: 'audio', toggles: [] } : null;
   return null;
 }
+const QLEV = { image: [['best', 'Best'], ['high', 'High'], ['medium', 'Medium'], ['small', 'Small']], video: [['best', 'Best'], ['high', 'High'], ['medium', 'Medium'], ['small', 'Small']], audio: [['best', 'Best · 320 kbps'], ['high', 'High · 256 kbps'], ['medium', 'Medium · 160 kbps'], ['small', 'Small · 96 kbps']] };
+const QF = { best: 1.5, high: 1, medium: .6, small: .35 };
 const optAt = () => C('optionsAt') === 'inmenu' && !['menu', 'chips'].includes(C('picker')) ? 'button' : C('optionsAt');
 function fmtSize(b) { if (b >= 1e9) return (b / 1e9).toFixed(1) + ' GB'; if (b >= 1e6) return (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB'; return Math.max(1, Math.round(b / 1e3)) + ' KB'; }
 function thingOf(f) { const e = extOf(f.name); return { name: f.name, kind: f.kind, art: f.art, ext: e, type: EXT_TYPE[e] || 'File', size: f.size, info: f.info, dur: f.kind === 'video' ? f.info : null }; }
@@ -775,7 +822,8 @@ function inThing(st) {
 function out(st) {
   const fs = st.files.map(id => FILES[id]), f0 = fs[0], fm = fmtOf(st), m = mode(st.files), n = fs.length;
   const total = fs.reduce((a, f) => a + f.size, 0), base = baseOf(f0.name);
-  const k = (st.small ? .6 : 1) * ({ orig: 1, '4k': .8, hd: .45, half: .3, 1080: .7, 720: .4, 480: .22 }[st.size || 'orig'] || 1);
+  const xq = extras(st), qf = xq && xq.quality ? QF[st.qual || 'high'] : 1;
+  const k = qf * (st.small ? .4 : 1) * ({ orig: 1, '4k': .8, hd: .45, half: .3, 1080: .7, 720: .4, 480: .22 }[st.size || 'orig'] || 1);
   const ext = fm.ext, kind = KIND_OF[ext] || 'document';
   let name, size = total * fm.r * k;
   if (fm.id === 'merge') { name = 'Combined.pdf'; size = total * 1.02; }
@@ -784,7 +832,7 @@ function out(st) {
   const art = (kind === 'image' || kind === 'video') && (f0.kind === 'image' || f0.kind === 'video') ? f0.art : null;
   return { name, ext, kind, art, size, type: EXT_TYPE[ext] || 'File', dur: kind === 'video' ? f0.info : null, info: '' };
 }
-function load(ids) { return { step: 'ready', files: ids.slice(), fmt: defFmt(ids), size: 'orig', small: false, strip: false, mute: false, menu: false, pages: '', p: 0 }; }
+function load(ids) { return { step: 'ready', files: ids.slice(), fmt: defFmt(ids), size: 'orig', qual: 'high', pop: false, small: false, strip: false, mute: false, menu: false, pages: '', p: 0 }; }
 function stateFor(sc) {
   const E = { step: 'empty', files: [], menu: false, p: 0 };
   switch (sc) {
@@ -792,7 +840,7 @@ function stateFor(sc) {
     case 'refused': return { ...E, no: true, noMsg: 'These files can’t be converted together.' };
     case 'ready': return load(['sunset']);
     case 'menu': return { ...load(['sunset']), menu: C('picker') === 'type' ? 'type' : 'fmt' };
-    case 'options': { const s = load(['sunset']); s.strip = true; s.menu = O3() === 'chips' ? false : optAt() === 'inmenu' ? 'fmt' : optAt() === 'button' ? 'opts' : false; return s; }
+    case 'options': { const s = load(['sunset']); s.fmt = 'webp'; s.strip = true; s.menu = O3() === 'chips' ? false : optAt() === 'inmenu' ? 'fmt' : optAt() === 'button' ? 'opts' : false; return s; }
     case 'multi': return load(['beach', 'harbour', 'market']);
     case 'video': return load(['holiday']);
     case 'pdf': return { ...load(['lease']), fmt: 'pick', pages: '1-3, 8' };
@@ -943,48 +991,72 @@ function pickerHTML(st, dir, where) {
   return `<div class="anchor"><button class="btn mb" data-a="fmtmenu"><span class="${mono}">${esc(fm.label)}</span>${ICON.updown}</button>${st.menu === 'fmt' ? fmtMenu(st, dir) : ''}</div>`;
 }
 // ---- round 3: the options ----
-const O3 = () => C('optDesign');
-const optChanged = st => { const x = extras(st); return !!x && ((st.size || 'orig') !== 'orig' || x.toggles.some(([v]) => st[v])); };
-function sizeLabel(st, x) { return (x.sizes.find(z => z[0] === (st.size || 'orig')) || x.sizes[0])[1]; }
-function sizeMenu(st, x, dir) {
-  return st.sizeMenu ? `<div class="menu ${dir} szm fresh" data-area="menu">${x.sizes.map(([v, l]) => `<button class="mi ${(st.size || 'orig') === v ? 'on' : ''}" data-a="size" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('')}</div>` : '';
+const O3 = () => C('optDesign'), QC = () => C('qualCtl');
+const optChanged = st => { const x = extras(st); return !!x && ((st.size || 'orig') !== 'orig' || (x.quality && (st.qual || 'high') !== 'high') || x.toggles.some(([v]) => st[v])); };
+const pick = (list, v, d) => (list.find(z => z[0] === v) || list.find(z => z[0] === d) || list[0])[1];
+const sizeLabel = (st, x) => pick(x.sizes, st.size || 'orig', 'orig');
+const qualLabel = (st, x) => pick(QLEV[x.quality], st.qual || 'high', 'high');
+const qualShort = (st, x) => qualLabel(st, x).split(' · ')[0];
+function popMenu(st, kind, x, dir) {
+  if (st.pop !== kind) return '';
+  const list = kind === 'size' ? x.sizes : QLEV[x.quality], cur = kind === 'size' ? (st.size || 'orig') : (st.qual || 'high');
+  return `<div class="menu ${dir} szm fresh" data-area="menu">${list.map(([v, l]) => `<button class="mi ${cur === v ? 'on' : ''}" data-a="${kind === 'size' ? 'size' : 'qual'}" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('')}</div>`;
+}
+const popBtn = (st, kind, x, label, dir) => `<div class="anchor"><button class="fpop" data-a="pop" data-v="${kind}"><span>${esc(label)}</span>${ICON.updown}</button>${popMenu(st, kind, x, dir)}</div>`;
+function qualRow(st, x) {
+  const est = `<span class="t3 num">About ${fmtSize(out(st).size)}</span>`;
+  const lev = QLEV[x.quality], i = Math.max(0, lev.findIndex(z => z[0] === (st.qual || 'high')));
+  if (QC() === 'slider') {
+    const pos = lev.length - 1 - i;   // left = smaller, right = better
+    return `<div class="frow col"><div class="frl"><span class="fl">Quality</span>${est}</div><div class="sl3"><span class="t4">Smaller</span><input type="range" class="rng" min="0" max="${lev.length - 1}" step="1" value="${pos}" data-in="qual" style="--f:${pos / (lev.length - 1) * 100}%"><span class="t4">Better</span></div></div>`;
+  }
+  if (QC() === 'seg') return `<div class="frow col"><div class="frl"><span class="fl">Quality</span>${est}</div><div class="seg sm q3">${lev.slice().reverse().map(([v, l]) => `<button class="sg ${(st.qual || 'high') === v ? 'on' : ''}" data-a="qual" data-v="${v}">${l.split(' · ')[0]}</button>`).join('')}</div></div>`;
+  return `<div class="frow"><div class="frl2"><span class="fl">Quality</span>${est}</div>${popBtn(st, 'qual', x, qualLabel(st, x), 'down rt')}</div>`;
 }
 function form3(st) {
   const x = extras(st); if (!x) return '';
   let h = '';
-  if (x.sizes) h += `<div class="frow"><span class="fl">Size</span><div class="anchor"><button class="btn mb fpop" data-a="sizemenu"><span>${esc(sizeLabel(st, x))}</span>${ICON.updown}</button>${sizeMenu(st, x, 'down rt')}</div></div>`;
-  h += x.toggles.map(([v, l]) => `<button class="frow tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="fl">${l}</span><span class="sw-i"></span></button>`).join('');
+  if (x.quality) h += qualRow(st, x);
+  if (x.sizes) h += `<div class="frow"><span class="fl">${mode(st.files) === 'video' ? 'Resolution' : 'Size'}</span>${popBtn(st, 'size', x, sizeLabel(st, x), 'down rt')}</div>`;
+  h += x.toggles.map(([v, l, sub]) => `<button class="frow tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="frl2"><span class="fl">${l}</span>${sub ? `<span class="t4">${sub}</span>` : ''}</span><span class="sw-i"></span></button>`).join('');
   return `<div class="fgroup">${h}</div>`;
 }
 function drawerPC(st, k) {
   const it = inThing(st);
   return `<div class="pc drawer" data-k="${k}"><div class="dhead">${fileVis(st, 'xs')}<div class="nms"><div class="t1 nm">${esc(it.name)}</div><div class="t3">To ${esc(fmtOf(st).label)}</div></div></div>${form3(st)}</div>`;
 }
-const SHORT = { small: 'Smaller file', strip: 'No location', mute: 'No sound' };
+const SHORT = { small: 'Fewer colours', strip: 'No location', mute: 'No sound' };
 function chips3(st) {
-  const x = extras(st); if (!x) return '';
-  let h = x.sizes ? `<div class="anchor"><button class="chip3 ${(st.size || 'orig') !== 'orig' ? 'on' : ''}" data-a="sizemenu"><span>${(st.size || 'orig') === 'orig' ? 'Original size' : esc(sizeLabel(st, x))}</span>${ICON.updown}</button>${sizeMenu(st, x, 'up mid3')}</div>` : '';
+  const x = extras(st); if (!x) return `<div class="chips3"><span class="t4">No options for ${esc(fmtOf(st).label)}</span></div>`;
+  let h = '';
+  if (x.quality) h += `<div class="anchor"><button class="chip3 ${(st.qual || 'high') !== 'high' ? 'on' : ''}" data-a="pop" data-v="qual"><span>${esc(qualShort(st, x))} quality</span>${ICON.updown}</button>${popMenu(st, 'qual', x, 'up mid3')}</div>`;
+  if (x.sizes) h += `<div class="anchor"><button class="chip3 ${(st.size || 'orig') !== 'orig' ? 'on' : ''}" data-a="pop" data-v="size"><span>${(st.size || 'orig') === 'orig' ? 'Original size' : esc(sizeLabel(st, x))}</span>${ICON.updown}</button>${popMenu(st, 'size', x, 'up mid3')}</div>`;
   h += x.toggles.map(([v]) => `<button class="chip3 tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}">${SHORT[v]}</button>`).join('');
   return `<div class="chips3">${h}</div>`;
 }
 function summary3(st) {
   const x = extras(st); if (!x) return '';
   const parts = [];
-  if (x.sizes) parts.push((st.size || 'orig') === 'orig' ? 'Original size' : sizeLabel(st, x));
-  if (st.small) parts.push('smaller file');
+  if (x.quality) parts.push(`${qualShort(st, x)} quality`);
+  if (x.sizes) parts.push((st.size || 'orig') === 'orig' ? 'original size' : sizeLabel(st, x));
+  if (st.small) parts.push('fewer colours');
   if (x.toggles.some(([v]) => v === 'strip')) parts.push(st.strip ? 'no location' : 'keeps location');
   if (x.toggles.some(([v]) => v === 'mute')) parts.push(st.mute ? 'no sound' : 'keeps sound');
+  parts.push(`about ${fmtSize(out(st).size)}`);
   return `<div class="anchor sum3"><span class="t3">${esc(parts.join(' · '))}&nbsp;·&nbsp;</span><button class="lnk" data-a="optmenu">Change…</button>${st.menu === 'opts' ? `<div class="menu opts pop3 up mid3 ${fresh_(st)}" data-area="menu"><div class="ptitle">Options</div>${form3(st)}</div>` : ''}</div>`;
 }
 function menu3(st) {
   const x = extras(st); let h = '';
-  if (x.sizes) h += `<div class="ml">Size</div>` + x.sizes.map(([v, l]) => `<button class="mi ${(st.size || 'orig') === v ? 'on' : ''}" data-a="size" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('') + '<div class="msep"></div>';
-  h += x.toggles.map(([v, l]) => `<button class="mi ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('');
-  return `<div class="menu up ${fresh_(st)}" data-area="menu">${h}</div>`;
+  const rows = (kind, list, cur) => list.map(([v, l]) => `<button class="mi ${cur === v ? 'on' : ''}" data-a="${kind}" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('');
+  if (x.quality) h += `<div class="ml">Quality</div>${rows('qual', QLEV[x.quality], st.qual || 'high')}<div class="msep"></div>`;
+  if (x.sizes) h += `<div class="ml">${mode(st.files) === 'video' ? 'Resolution' : 'Size'}</div>${rows('size', x.sizes, st.size || 'orig')}`;
+  if (x.toggles.length) h += (h ? '<div class="msep"></div>' : '') + x.toggles.map(([v, l]) => `<button class="mi ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('');
+  return `<div class="menu up m3 ${fresh_(st)}" data-area="menu">${h}</div>`;
 }
 function optBtn(st) {
-  if (optAt() !== 'button' || !extras(st)) return '';
+  if (optAt() !== 'button') return '';
   const o = O3();
+  if (!extras(st)) return ['chips', 'summary'].includes(o) || mode(st.files) === 'pdf' || mode(st.files) === 'document' ? '' : `<button class="btn" disabled title="Nothing to set for ${esc(fmtOf(st).label)}">${ICON.sliders}<span>Options</span></button>`;
   if (o === 'chips' || o === 'summary') return '';
   if (o === 'drawer' && st.menu === 'opts') return '';
   const dot = optChanged(st) ? '<span class="odot"></span>' : '';
@@ -1199,10 +1271,11 @@ function act(a, v) {
     case 'fmtmenu': A.menu = A.menu === 'fmt' ? false : 'fmt'; A.menuFresh = !!A.menu; break;
     case 'optmenu': A.menu = A.menu === 'opts' ? false : 'opts'; A.menuFresh = !!A.menu; break;
     case 'fmt': A.fmt = v; A.menu = false; A.q = null; break;
-    case 'size': A.size = v; A.sizeMenu = false; if (O3() === 'menu') A.menu = false; break;
-    case 'sizemenu': A.sizeMenu = !A.sizeMenu; return renderApp(false);
-    case 'optdone': A.menu = false; A.sizeMenu = false; break;
-    case 'optreset': A.size = 'orig'; A.small = A.strip = A.mute = false; A.sizeMenu = false; break;
+    case 'size': A.size = v; A.pop = false; if (O3() === 'menu') A.menu = false; break;
+    case 'qual': A.qual = v; A.pop = false; if (O3() === 'menu') A.menu = false; break;
+    case 'pop': A.pop = A.pop === v ? false : v; return renderApp(false);
+    case 'optdone': A.menu = false; A.pop = false; break;
+    case 'optreset': A.size = 'orig'; A.qual = 'high'; A.small = A.strip = A.mute = false; A.pop = false; break;
     case 'tog': A[v] = !A[v]; if (O3() === 'menu' && A.menu === 'opts') { A.menu = false; break; } desk.querySelectorAll(`.win.live [data-a="tog"][data-v="${v}"]`).forEach(b => b.classList.toggle('on', A[v])); setTimeout(() => renderApp(false), 160); return;
     case 'convert': case 'retry': return startConvert();
     case 'stop': A.step = 'ready'; A.p = 0; break;
@@ -1408,9 +1481,9 @@ desk.addEventListener('click', ev => {
   if (S.scene === 'system' || ev.target.closest('input')) return;
   const t = ev.target.closest('[data-a]');
   const keep = el => el.closest('.menu, .drawer');
-  if (!t) { if ((A.menu || A.sizeMenu) && !keep(ev.target)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; A.sizeMenu = false; A.q = null; renderApp(false); } return; }
-  if (A.sizeMenu && t.dataset.a !== 'sizemenu' && t.dataset.a !== 'size') A.sizeMenu = false;
-  if (A.menu && !keep(t) && !['fmtmenu', 'optmenu', 'fmt', 'optdone', 'optreset'].includes(t.dataset.a)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; }
+  if (!t) { if ((A.menu || A.pop) && !keep(ev.target)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; A.pop = false; A.q = null; renderApp(false); } return; }
+  if (A.pop && !['pop', 'size', 'qual'].includes(t.dataset.a)) A.pop = false;
+  if (A.menu && !keep(t) && !['fmtmenu', 'optmenu', 'fmt', 'optdone', 'optreset', 'pop', 'size', 'qual'].includes(t.dataset.a)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; }
   act(t.dataset.a, t.dataset.v);
 });
 let DRAG = null;
@@ -1433,6 +1506,11 @@ desk.addEventListener('drop', ev => { const w = ev.target.closest('.win.live'); 
 desk.addEventListener('input', ev => {
   const t = ev.target;
   if (t.dataset.in === 'pages') A.pages = t.value;
+  if (t.dataset.in === 'qual') {
+    const x = extras(A), lev = QLEV[x.quality], pos = +t.value; A.qual = lev[lev.length - 1 - pos][0];
+    t.style.setProperty('--f', pos / (lev.length - 1) * 100 + '%');
+    const e = t.closest('.frow').querySelector('.num'); if (e) e.textContent = 'About ' + fmtSize(out(A).size);
+  }
   if (t.dataset.in === 'fmt') { A.q = t.value; A.menu = 'type'; refreshSugg(t); }
 });
 desk.addEventListener('focusin', ev => { const t = ev.target; if (t.dataset?.in === 'fmt' && A.menu !== 'type') { A.menu = 'type'; A.q = ''; t.value = ''; refreshSugg(t); } });

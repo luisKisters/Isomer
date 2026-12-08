@@ -74,6 +74,27 @@ The options (size, reduce, remove location), scene “Options open”:
 
 A blue dot on Options shows that something is not at its default (drawer, popover and menu).
 
+You said: “ich will das mein wo es sinnergibt die quality oder res anpassen kann ykwim? halt nur wo es fr sin ergibt”
+
+Quality, where it changes something:
+- **A slider from Smaller to Better** (recommended), with “About 1.2 MB” above it.
+- A pop-up: Best, High, Medium, Small (audio names the bit rate).
+- Four buttons in a row.
+
+What shows for which format:
+| Target | Quality | Size / resolution | On/off |
+|---|---|---|---|
+| JPEG, HEIC, WebP, AVIF | yes | Original, 4K, Full HD, Half | Remove location |
+| PNG | no | yes | Fewer colours, Remove location |
+| TIFF | no | yes | Remove location |
+| GIF (from image) | no | yes | none |
+| MP4, MOV, WebM | yes | Original, 1080p, 720p, 480p | Remove sound |
+| GIF (from video) | no | Original, 720p, 480p | none |
+| MP3, M4A, Opus | yes (bit rate) | none | none |
+| WAV, FLAC, AIFF, PDF, documents | no options; the Options button is dimmed or absent | | |
+
+Fixed without a decision (round 3): the Apple look now matches macOS 26 as the real app draws it (measured): window #1E1E1E dark / #FFFFFF light, controls #2F2F2F / #ECECEC as capsules without shadow, the default button #3478F7, the pop-up without the blue chevron box, window corners 16 px, menus 12 px.
+
 ## Locked (rounds 1 and 2)
 Nothing is open. Picks as pasted by the user ("Copy my picks", round 2):
 - Round 2: Design system **Apple macOS, large controls (28)** · Apple appearance **Like the Mac** · While converting **A stop circle on the preview** · Line above the bottom bar **No line**.
