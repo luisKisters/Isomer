@@ -297,7 +297,8 @@ final class ReadyStep: StepView {
         if popover.isShown { return popover.close() }
         form.build()
         popover.contentSize = form.view.fittingSize
-        popover.show(relativeTo: options.bounds, of: options, preferredEdge: .maxY)
+        // Above the button, into the window. Buttons are flipped views: their top edge is minY.
+        popover.show(relativeTo: options.bounds, of: options, preferredEdge: options.isFlipped ? .minY : .maxY)
     }
 
     override func retire() {
@@ -418,6 +419,7 @@ final class OptionsForm: NSViewController {
     private func row(_ title: String, _ detail: String?, _ control: NSView) -> NSView {
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 13)
+        control.setAccessibilityLabel(title)   // VoiceOver reads "Remove sound, switch", not just "switch"
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         var texts: [NSView] = [label]
