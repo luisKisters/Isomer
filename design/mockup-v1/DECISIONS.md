@@ -62,7 +62,17 @@ Every decision has 2 to 5 options. The first option is the recommendation. Toget
 | | Done | New file + check · Before → after · Check + message |
 | Motion | Change of step | Crossfade 160 ms · Rise 180 ms · Scale 200 ms · None |
 
-## Open in round 3
+## Round 3 (locked)
+Picked: **A popover with a real Apple form** and **Quality as a pop-up: Best, High, Medium, Small**.
+
+Notes, done:
+- “only "open"” → the button says Open, no dots.
+- “i dont like the blue border … actually just remove it” → no frame while a file is dragged over; only the mark turns blue.
+- “i dont like having the menu thing so basically the different bg and it having its own padding inside the menu” → the popover holds the rows directly: no inner box, no title.
+- “what i rather care about is resolution, having differentresolutions would be sorta nice” → Resolution comes first and offers Original, 4K, 2K, Full HD, HD, Small, Half, Quarter (images) or 4K, 1440p, 1080p, 720p, 480p, 360p (videos), each with the pixel size it gives. Only sizes smaller than the file are offered.
+- “why this blue dot ?” → removed.
+
+### What was open in round 3
 You said: “ne die options sind immernoch ugly ngl genrall mach mal nh keliens designr mockup dazu wie man das geiler mahcen könnte”
 
 The options (size, reduce, remove location), scene “Options open”:

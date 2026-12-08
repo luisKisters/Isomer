@@ -431,7 +431,8 @@ button.pill:hover { background: var(--ctl-hover); }
 .drawer .dhead .nms { text-align: left; align-items: flex-start; }
 .menu.pop3 { width: 320px; padding: 14px 16px 16px; gap: 10px; border-radius: 12px; }
 .menu.pop3 .ptitle { font-size: var(--fs2); font-weight: 600; color: var(--fg1); }
-.menu.pop3 .fgroup { background: color-mix(in srgb, var(--fg1) 6%, transparent); }
+.menu.pop3 .fgroup { background: none; border: 0; border-radius: 0; padding: 0; }
+.menu.pop3 { padding: 4px 16px; overflow: visible; max-height: none; }
 .menu.rt { left: auto; right: 0; transform-origin: top right; }
 .menu.mid3 { left: 50%; margin-left: -160px; transform-origin: bottom center; }
 .menu.szm.mid3 { margin-left: -70px; }
@@ -453,7 +454,7 @@ button.pill:hover { background: var(--ctl-hover); }
 .sys-apple .badge { background: var(--acc); color: #fff; }
 .sys-apple .okc { background: var(--ok); border: 0; color: #fff; }
 .sys-apple .over .drop .glyph { color: var(--acc); }
-.sys-apple.dov-line .over .drop { border-color: var(--acc); --mk: var(--acc); }
+.sys-apple.dov-line .over .drop { border-color: transparent; --mk: var(--acc); }   /* round 3: no frame, only the mark turns blue */
 .sys-apple.dov-lift .over .drop { background-color: var(--hover); border-color: var(--hairS); }
 .sys-apple.dov-lift .over .drop .pc { background: transparent; }
 .sys-apple .pv::after { box-shadow: inset 0 0 0 .5px rgba(127,127,127,.35); }
@@ -499,7 +500,7 @@ const HOWTO = [
 ];
 const READ = 'Design read: a one-job Mac utility. One black window that never changes size, one object in the middle that carries every step, one primary action per step, Horion’s tokens on OLED black. Dials: DESIGN_VARIANCE 3 · MOTION_INTENSITY 3 · VISUAL_DENSITY 2. (tasteskill not installed; read written by hand.)';
 // Locked in round 2 (the user's picks). Apple replaces look, corners, buttons, typeface and text sizes.
-const LOCKED = { dir: 'monolith', layout: 'bleed', win: '400x340', chrome: 'app', steps: 'none', look: 'oled', plate: 'line', motif: 'plate', radius: 'soft', edge: 'hair', font: 'geist', scale: 'horion', glyph: 'mark', emptyText: 'drop', dragOver: 'line', refused: 'swap', fileView: 'preview', name: 'meta', multi: 'fan', picker: 'menu', menuStyle: 'hints', optionsAt: 'button', toggle: 'checkbox', primary: 'filled', progress: 'fill', done: 'replace', motion: 'fade', system: 'apple', appleMode: 'auto', appleProg: 'download', rowLine: 'none' };
+const LOCKED = { dir: 'monolith', layout: 'bleed', win: '400x340', chrome: 'app', steps: 'none', look: 'oled', plate: 'line', motif: 'plate', radius: 'soft', edge: 'hair', font: 'geist', scale: 'horion', glyph: 'mark', emptyText: 'drop', dragOver: 'line', refused: 'swap', fileView: 'preview', name: 'meta', multi: 'fan', picker: 'menu', menuStyle: 'hints', optionsAt: 'button', toggle: 'checkbox', primary: 'filled', progress: 'fill', done: 'replace', motion: 'fade', system: 'apple', appleMode: 'auto', appleProg: 'download', rowLine: 'none', optDesign: 'form', qualCtl: 'levels' };
 const BEFORE = { system: 'horion', rowLine: 'line', appleProg: 'locked', optDesign: 'menu' };   // B shows round 1 (and the options as the app has them now)
 
 // Every direction sets all decisions. Monolith is the first option of every decision.
@@ -795,18 +796,31 @@ function extras(st) {
   const m = mode(st.files), f = fmtOf(st).id;
   if (m === 'image') {
     if (f === 'pdf' || f === 'merge') return null;
-    const x = { sizes: [['orig', 'Original'], ['4k', '4K'], ['hd', 'Full HD'], ['half', 'Half']], quality: LOSSY_IMG.includes(f) ? 'image' : null, toggles: [] };
+    const x = { sizes: imgSizes(st), quality: LOSSY_IMG.includes(f) ? 'image' : null, toggles: [] };
     if (f === 'png') x.toggles.push(['small', 'Fewer colours', 'Much smaller, for graphics and screenshots']);
     if (f !== 'gif') x.toggles.push(['strip', 'Remove location and camera data', '']);
     return x;
   }
   if (m === 'video') {
-    if (VIDEO_OUT.includes(f)) return { sizes: [['orig', 'Original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], quality: 'video', toggles: [['mute', 'Remove sound', '']] };
-    if (f === 'gif') return { sizes: [['orig', 'Original'], ['720', '720p'], ['480', '480p']], quality: null, toggles: [] };
+    if (VIDEO_OUT.includes(f)) return { sizes: vidSizes(st, ['2160', '1440', '1080', '720', '480', '360']), quality: 'video', toggles: [['mute', 'Remove sound', '']] };
+    if (f === 'gif') return { sizes: vidSizes(st, ['720', '480', '360']), quality: null, toggles: [] };
     return LOSSY_AUD.includes(f) ? { sizes: null, quality: 'audio', toggles: [] } : null;
   }
   if (m === 'audio' || m === 'media') return LOSSY_AUD.includes(f) ? { sizes: null, quality: 'audio', toggles: [] } : null;
   return null;
+}
+// Resolutions that make it smaller (never larger), with the pixel size the result gets (one file)
+function imgSizes(st) {
+  const f = FILES[st.files[0]], [W, H] = (st.files.length === 1 ? f.info : '').split(' × ').map(Number), long = Math.max(W || 0, H || 0);
+  const dims = n => W ? (W >= H ? `${n} × ${Math.round(H * n / W)}` : `${Math.round(W * n / H)} × ${n}`) : '';
+  const list = [['orig', 'Original', W ? `${W} × ${H}` : '']];
+  [['4k', '4K', 3840], ['2k', '2K', 2560], ['hd', 'Full HD', 1920], ['1280', 'HD', 1280], ['640', 'Small', 640]].forEach(([v, l, n]) => { if (!long || long > n) list.push([v, l, dims(n)]); });
+  if (W) list.push(['half', 'Half', `${Math.round(W / 2)} × ${Math.round(H / 2)}`], ['quarter', 'Quarter', `${Math.round(W / 4)} × ${Math.round(H / 4)}`]);
+  return list;
+}
+function vidSizes(st, ps) {
+  const src = 1080;   // the demo video is 1080p
+  return [['orig', 'Original', '1920 × 1080']].concat(ps.filter(p => +p < src).map(p => [p, { 2160: '4K', 1440: '1440p' }[p] || p + 'p', `${Math.round(+p * 16 / 9)} × ${p}`]));
 }
 const QLEV = { image: [['best', 'Best'], ['high', 'High'], ['medium', 'Medium'], ['small', 'Small']], video: [['best', 'Best'], ['high', 'High'], ['medium', 'Medium'], ['small', 'Small']], audio: [['best', 'Best · 320 kbps'], ['high', 'High · 256 kbps'], ['medium', 'Medium · 160 kbps'], ['small', 'Small · 96 kbps']] };
 const QF = { best: 1.5, high: 1, medium: .6, small: .35 };
@@ -823,7 +837,7 @@ function out(st) {
   const fs = st.files.map(id => FILES[id]), f0 = fs[0], fm = fmtOf(st), m = mode(st.files), n = fs.length;
   const total = fs.reduce((a, f) => a + f.size, 0), base = baseOf(f0.name);
   const xq = extras(st), qf = xq && xq.quality ? QF[st.qual || 'high'] : 1;
-  const k = qf * (st.small ? .4 : 1) * ({ orig: 1, '4k': .8, hd: .45, half: .3, 1080: .7, 720: .4, 480: .22 }[st.size || 'orig'] || 1);
+  const k = qf * (st.small ? .4 : 1) * ({ orig: 1, '4k': .8, '2k': .55, hd: .45, 1280: .2, 640: .06, half: .3, quarter: .08, 1080: .7, 720: .4, 480: .22, 360: .14 }[st.size || 'orig'] || 1);
   const ext = fm.ext, kind = KIND_OF[ext] || 'document';
   let name, size = total * fm.r * k;
   if (fm.id === 'merge') { name = 'Combined.pdf'; size = total * 1.02; }
@@ -1000,7 +1014,7 @@ const qualShort = (st, x) => qualLabel(st, x).split(' · ')[0];
 function popMenu(st, kind, x, dir) {
   if (st.pop !== kind) return '';
   const list = kind === 'size' ? x.sizes : QLEV[x.quality], cur = kind === 'size' ? (st.size || 'orig') : (st.qual || 'high');
-  return `<div class="menu ${dir} szm fresh" data-area="menu">${list.map(([v, l]) => `<button class="mi ${cur === v ? 'on' : ''}" data-a="${kind === 'size' ? 'size' : 'qual'}" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('')}</div>`;
+  return `<div class="menu ${dir} szm fresh" data-area="menu">${list.map(([v, l, d]) => `<button class="mi ${cur === v ? 'on' : ''}" data-a="${kind === 'size' ? 'size' : 'qual'}" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span>${d ? `<span class="hint num">${d}</span>` : ''}</button>`).join('')}</div>`;
 }
 const popBtn = (st, kind, x, label, dir) => `<div class="anchor"><button class="fpop" data-a="pop" data-v="${kind}"><span>${esc(label)}</span>${ICON.updown}</button>${popMenu(st, kind, x, dir)}</div>`;
 function qualRow(st, x) {
@@ -1016,8 +1030,9 @@ function qualRow(st, x) {
 function form3(st) {
   const x = extras(st); if (!x) return '';
   let h = '';
+  // round 3: resolution first, it matters most
+  if (x.sizes) h += `<div class="frow"><span class="fl">Resolution</span>${popBtn(st, 'size', x, sizeLabel(st, x), 'down rt')}</div>`;
   if (x.quality) h += qualRow(st, x);
-  if (x.sizes) h += `<div class="frow"><span class="fl">${mode(st.files) === 'video' ? 'Resolution' : 'Size'}</span>${popBtn(st, 'size', x, sizeLabel(st, x), 'down rt')}</div>`;
   h += x.toggles.map(([v, l, sub]) => `<button class="frow tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="frl2"><span class="fl">${l}</span>${sub ? `<span class="t4">${sub}</span>` : ''}</span><span class="sw-i"></span></button>`).join('');
   return `<div class="fgroup">${h}</div>`;
 }
@@ -1059,8 +1074,8 @@ function optBtn(st) {
   if (!extras(st)) return ['chips', 'summary'].includes(o) || mode(st.files) === 'pdf' || mode(st.files) === 'document' ? '' : `<button class="btn" disabled title="Nothing to set for ${esc(fmtOf(st).label)}">${ICON.sliders}<span>Options</span></button>`;
   if (o === 'chips' || o === 'summary') return '';
   if (o === 'drawer' && st.menu === 'opts') return '';
-  const dot = optChanged(st) ? '<span class="odot"></span>' : '';
-  const panel = st.menu !== 'opts' ? '' : o === 'form' ? `<div class="menu opts pop3 up ${fresh_(st)}" data-area="menu"><div class="ptitle">Options</div>${form3(st)}</div>` : o === 'menu' ? menu3(st) : '';
+  const dot = '';   // round 3: no dot
+  const panel = st.menu !== 'opts' ? '' : o === 'form' ? `<div class="menu opts pop3 up ${fresh_(st)}" data-area="menu">${form3(st)}</div>` : o === 'menu' ? menu3(st) : '';
   return `<div class="anchor"><button class="btn" data-a="optmenu">${ICON.sliders}<span>Options</span>${o === 'menu' ? '<span class="chev">' + ICON.chev + '</span>' : ''}${dot}</button>${panel}</div>`;
 }
 const pagesField = st => st.fmt === 'pick' ? `<input class="field pages num" data-in="pages" placeholder="Pages, e.g. 1-3, 5, 8-" value="${esc(st.pages)}">` : '';
@@ -1117,7 +1132,7 @@ function errorPC(st, k) { const it = inThing(st); return `<div class="pc" data-k
 function row(st) {
   const s = st.step, lay = C('layout');
   let h;
-  if (s === 'empty') h = `<div class="ctx sw"><span class="s-idle">Or right-click files in Finder</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div><button class="btn" data-a="open">Open…</button>`;
+  if (s === 'empty') h = `<div class="ctx sw"><span class="s-idle">Or right-click files in Finder</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div><button class="btn" data-a="open">Open</button>`;
   else if (s === 'ready' && O3() === 'drawer' && st.menu === 'opts' && extras(st)) h = `<div class="ctx"></div><button class="btn quiet" data-a="optreset">Reset</button><button class="btn pri" data-a="optdone"><span class="lbl">Done</span></button>`;
   else if (s === 'ready') { const inRow = (lay === 'stage' || lay === 'bleed') && C('picker') !== 'tiles'; h = `${inRow ? pickerHTML(st, 'up', 'row') : ''}${optBtn(st)}<div class="ctx"></div>${convertBtn(st)}`; }
   else if (s === 'converting' && appleProg() === 'finder') h = `<div class="ctx aprow"><div class="t4 nm">Converting to ${esc(fmtOf(st).label)}…</div><div class="pbar"><i></i></div><div class="t4 num"><span data-done>${fmtSize(inThing(st).size * st.p / 100)}</span> of ${fmtSize(inThing(st).size)} · <span data-left>${leftText(st)}</span></div></div><button class="xbtn" data-a="stop" title="Stop">${ICON.xcirc}</button>`;
@@ -1297,7 +1312,7 @@ S = S || { c: {}, scene: 'map', hover: true };
 // (or the recommendation if there are none); "Copy my picks" lists them so they can be written in here.
 const R1 = DECISIONS.map(d => d.id);
 if (S.round !== ROUND + .5) { S.round = ROUND + .5; S.before = false; S.unlock = false; S.lockFrom = 'file'; }
-DECISIONS.forEach(d => { if (d.r3) return; d.lock = true; S.c[d.id] = LOCKED[d.id]; });
+DECISIONS.forEach(d => { d.lock = true; S.c[d.id] = LOCKED[d.id]; });
 DECISIONS.forEach(d => { if (!(d.id in S.c)) S.c[d.id] = d.lock ? LOCKED[d.id] : d.opts[0][0]; });
 PRESETS.monolith = Object.fromEntries(DECISIONS.filter(d => d.id !== 'dir' && !d.r2 && !d.r3).map(d => [d.id, d.opts[0][0]]));
 const C = id => (S.before && id in BEFORE ? BEFORE[id] : S.c[id]);
@@ -1341,7 +1356,7 @@ function renderPicker() {
     const tag = d.lock ? (LOCKED[d.id] === v ? '<span class="lk">locked</span>' : '') : d.id === 'dir' ? (i === 0 ? '<span class="rec">recommended</span>' : '') : P[d.id] === v ? '<span class="rec">in direction</span>' : '';
     return `<button class="pk-opt ${C(d.id) === v ? 'on' : ''}" data-d="${d.id}" data-v="${v}"><span class="r"></span>${esc(l)}<span class="end">${tag}${help ? `<span class="hq" data-help="${esc(help)}">?</span>` : ''}</span></button>`;
   }).join('');
-  let h = `<h1>${PRODUCT} ${VERSION} · round ${ROUND}</h1><p class="lede">${open.length} open, ${locked.length} locked (rounds 1 and 2). Hover an option to see it. ? explains it.</p>${READ ? `<p class="read">${esc(READ)}</p>` : ''}`;
+  let h = `<h1>${PRODUCT} ${VERSION} · round ${ROUND}</h1><p class="lede">${open.length} open, ${locked.length} locked (rounds 1 to 3). Ready to build. Hover an option to see it. ? explains it.</p>${READ ? `<p class="read">${esc(READ)}</p>` : ''}`;
   h += `<div class="pk-ba"><button class="pk-btn ${!S.before ? 'on' : ''}" data-a="after">After</button><button class="pk-btn ${S.before ? 'on' : ''}" data-a="before">Before</button><span>B switches. Before = round 1 for every new decision.</span></div>`;
   h += `<div class="pk-notes"><ul>${HOWTO.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
   h += `<h2>Jump to</h2><div class="pk-scenes">${SCENES.map(([id, n]) => `<button class="pk-btn ${S.scene === id ? 'on' : ''}" data-scene="${id}">${n}</button>`).join('')}</div>`;
