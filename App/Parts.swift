@@ -255,6 +255,26 @@ extension Thumbnail {
     /// The flag tells whether QuickLook only had an icon.
     static func picture(_ url: URL, box: NSSize, _ done: @escaping (CGImage, Bool) -> Void) {
         let scale = NSScreen.main?.backingScaleFactor ?? 2
+        // videos: a frame from the video itself; QuickLook's video thumbnail can have a coloured edge
+        if Kinds.kind(url) == .video {
+            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: box.width * 2 * scale, height: box.height * 2 * scale)
+            Task {
+                let duration = (try? await generator.asset.load(.duration).seconds) ?? 0
+                let at = CMTime(seconds: duration.isFinite ? min(1, duration / 2) : 0, preferredTimescale: 600)
+                if let (image, _) = try? await generator.image(at: at) {
+                    DispatchQueue.main.async { done(image, false) }
+                } else {
+                    quickLook(url, box: box, scale: scale, done)
+                }
+            }
+            return
+        }
+        quickLook(url, box: box, scale: scale, done)
+    }
+
+    private static func quickLook(_ url: URL, box: NSSize, scale: CGFloat, _ done: @escaping (CGImage, Bool) -> Void) {
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: box.width * 2, height: box.height * 2),
                                                    scale: scale, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
@@ -307,6 +327,9 @@ final class DoneBadge: NSView {
 final class StopCircle: NSView {
     var onStop: () -> Void = {}
     private let blur = NSVisualEffectView()
+    /// Holds the tint, ring and square above the blur. (Layers added straight to this view's layer
+    /// can end up under the blur view's layer, which hid them.)
+    private let shapes = NSView()
     private let tint = CALayer()
     private let track = CAShapeLayer()
     private let arc = CAShapeLayer()
@@ -325,19 +348,23 @@ final class StopCircle: NSView {
         blur.layer?.cornerRadius = 22
         blur.layer?.masksToBounds = true
         addSubview(blur)
+        shapes.frame = bounds
+        shapes.wantsLayer = true
+        addSubview(shapes)
+        let host = shapes.layer!
 
         let centre = CGPoint(x: 22, y: 22)
         tint.frame = bounds
         tint.backgroundColor = NSColor.black.withAlphaComponent(0.42).cgColor
         tint.cornerRadius = 22
-        layer?.addSublayer(tint)
+        host.addSublayer(tint)
 
         track.frame = bounds
         track.path = CGPath(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2), transform: nil)
         track.fillColor = nil
         track.strokeColor = NSColor.white.withAlphaComponent(0.28).cgColor
         track.lineWidth = 3
-        layer?.addSublayer(track)
+        host.addSublayer(track)
 
         let ring = CGMutablePath()
         ring.addArc(center: centre, radius: radius, startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
@@ -348,12 +375,12 @@ final class StopCircle: NSView {
         arc.lineWidth = 3
         arc.lineCap = .round
         arc.strokeEnd = 0
-        layer?.addSublayer(arc)
+        host.addSublayer(arc)
 
         square.frame = NSRect(x: centre.x - 6, y: centre.y - 6, width: 12, height: 12)
         square.backgroundColor = NSColor.white.cgColor
         square.cornerRadius = 2.5
-        layer?.addSublayer(square)
+        host.addSublayer(square)
 
         setAccessibilityElement(true)
         setAccessibilityRole(.button)

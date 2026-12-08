@@ -180,9 +180,8 @@ final class ReadyStep: StepView {
     private let formats = NSPopUpButton(frame: .zero, pullsDown: false)
     private let pages = NSTextField()
     private let convert = NSButton()
-    private let popover = NSPopover()
-    private var options: NSButton?
-    private var optionsPanel: OptionsPanel?
+    /// "Options" pull-down: sizes and on/off items with checkmarks, built each time it opens
+    private var options: NSPopUpButton?
     private var rows: [String: Choices.Item] = [:]
     private var hintTab: CGFloat = 0
     private var widthLock: NSLayoutConstraint?
@@ -221,26 +220,21 @@ final class ReadyStep: StepView {
 
         var left: [NSView] = [formats]
         if choices.hasOptions {
-            let button = barButton(L("Optionen", "Options"), target: self, action: #selector(optionsPressed))
-            button.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
-            button.imagePosition = .imageLeading
+            let button = NSPopUpButton(frame: .zero, pullsDown: true)
+            button.controlSize = .large
+            button.menu?.autoenablesItems = false
+            button.menu?.delegate = self
+            let title = NSMenuItem(title: L("Optionen", "Options"), action: nil, keyEquivalent: "")
+            title.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
+            button.menu?.addItem(title)
             options = button
             left.append(button)
-            let panel = OptionsPanel(choices: choices) { [weak self] in self?.refresh() }
-            optionsPanel = panel
-            popover.contentViewController = panel
-            popover.behavior = .transient
         }
         fillBar(left: left, right: [convert])
         refresh()
     }
 
     required init?(coder: NSCoder) { fatalError() }
-
-    override func retire() {
-        popover.close()
-        super.retire()
-    }
 
     /// Format pop-up: groups split by separators. The rows show their hint at the right while the menu is open
     /// (see the menu delegate); the closed pop-up shows just the format name.
@@ -295,11 +289,47 @@ final class ReadyStep: StepView {
         refresh()
     }
 
-    @objc private func optionsPressed() {
-        guard let options, options.isEnabled, let optionsPanel else { return }
-        optionsPanel.sync()
-        popover.contentSize = optionsPanel.view.frame.size
-        popover.show(relativeTo: options.bounds, of: options, preferredEdge: .maxY)
+    /// The Options menu: "Size" with the sizes (one checked), then the on/off items. Items that don't change
+    /// the chosen format are dimmed.
+    private func fillOptions(_ menu: NSMenu) {
+        while menu.items.count > 1 { menu.removeItem(at: 1) }
+        func add(_ title: String, _ on: Bool, _ enabled: Bool, _ action: Selector, _ id: String) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.state = on ? .on : .off
+            item.isEnabled = enabled
+            item.representedObject = id
+            menu.addItem(item)
+        }
+        if !choices.sizes.isEmpty {
+            menu.addItem(.sectionHeader(title: L("Größe", "Size")))
+            for size in choices.sizes {
+                add(size.title, size.id == choices.size, choices.sizeApplies, #selector(sizePicked(_:)), size.id)
+            }
+            menu.addItem(.separator())
+        }
+        add(L("Dateigröße verringern", "Reduce File Size"), choices.small, choices.smallApplies, #selector(toggled(_:)), "small")
+        if choices.mode == .image {
+            add(L("Ort und Kameradaten entfernen", "Remove Location and Camera Data"), choices.strip, choices.stripApplies, #selector(toggled(_:)), "strip")
+        }
+        if choices.mode == .video {
+            add(L("Ton entfernen", "Remove Sound"), choices.mute, choices.muteApplies, #selector(toggled(_:)), "mute")
+        }
+    }
+
+    @objc private func sizePicked(_ item: NSMenuItem) {
+        choices.size = item.representedObject as? String ?? ""
+        refresh()
+    }
+
+    @objc private func toggled(_ item: NSMenuItem) {
+        switch item.representedObject as? String {
+        case "small": choices.small.toggle()
+        case "strip": choices.strip.toggle()
+        case "mute": choices.mute.toggle()
+        default: break
+        }
+        refresh()
     }
 
     @objc private func convertPressed() {
@@ -310,7 +340,12 @@ final class ReadyStep: StepView {
 
 extension ReadyStep: NSMenuDelegate {
     /// Rows get their hints as the menu opens; the pop-up keeps its width meanwhile, so nothing beside it moves
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === options?.menu { fillOptions(menu) }
+    }
+
     func menuWillOpen(_ menu: NSMenu) {
+        guard menu === formats.menu else { return }
         widthLock = formats.widthAnchor.constraint(equalToConstant: formats.frame.width)
         widthLock?.isActive = true
         let style = NSMutableParagraphStyle()
@@ -327,6 +362,7 @@ extension ReadyStep: NSMenuDelegate {
 
     /// Back to the plain names: the closed pop-up shows the chosen format only
     func menuDidClose(_ menu: NSMenu) {
+        guard menu === formats.menu else { return }
         for entry in menu.items {
             guard let id = entry.representedObject as? String, let row = rows[id] else { continue }
             entry.attributedTitle = nil
@@ -342,87 +378,6 @@ extension ReadyStep: NSTextFieldDelegate {
     func controlTextDidChange(_ obj: Notification) {
         choices.pages = pages.stringValue
         refresh()
-    }
-}
-
-/// Size and checkboxes in the Options popover; the controls follow the chosen format
-final class OptionsPanel: NSViewController {
-    private let choices: Choices
-    private let changed: () -> Void
-    private let sizeControl = NSSegmentedControl()
-    private let small = NSButton(checkboxWithTitle: L("Dateigröße verringern", "Reduce file size"), target: nil, action: nil)
-    private let strip = NSButton(checkboxWithTitle: L("Ort und Kameradaten entfernen", "Remove location and camera data"), target: nil, action: nil)
-    private let mute = NSButton(checkboxWithTitle: L("Ton entfernen", "Remove sound"), target: nil, action: nil)
-
-    init(choices: Choices, changed: @escaping () -> Void) {
-        self.choices = choices
-        self.changed = changed
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    /// 300 pt wide: 12 pt at the sides, 10 pt above and below, 10 pt between the rows; laid out by hand
-    /// (the popover sizes itself to this view)
-    override func loadView() {
-        let checks = choices.mode == .image ? [small, strip] : choices.mode == .video ? [small, mute] : [small]
-        for box in checks {
-            box.target = self
-            box.action = #selector(toggled)
-            box.sizeToFit()
-        }
-        var y: CGFloat = 10
-        for box in checks.reversed() {
-            box.frame = NSRect(x: 12, y: y, width: 276, height: box.frame.height)
-            y += box.frame.height + 10
-        }
-        var subviews: [NSView] = checks
-        if !choices.sizes.isEmpty {
-            let caption = NSTextField(labelWithString: L("Größe", "Size"))
-            caption.font = .systemFont(ofSize: 11)
-            caption.textColor = .secondaryLabelColor
-            sizeControl.segmentCount = choices.sizes.count
-            sizeControl.trackingMode = .selectOne
-            sizeControl.segmentDistribution = .fillEqually
-            sizeControl.controlSize = .large
-            for (i, item) in choices.sizes.enumerated() { sizeControl.setLabel(item.title, forSegment: i) }
-            sizeControl.target = self
-            sizeControl.action = #selector(sizePicked)
-            sizeControl.frame = NSRect(x: 12, y: y, width: 276, height: sizeControl.intrinsicContentSize.height)
-            y += sizeControl.frame.height + 6
-            caption.sizeToFit()
-            caption.frame = NSRect(x: 12, y: y, width: 276, height: caption.frame.height)
-            y += caption.frame.height
-            subviews += [sizeControl, caption]
-        }
-        let panel = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: y + 10))
-        subviews.forEach(panel.addSubview)
-        view = panel
-    }
-
-    /// Shows the current choices (before the popover opens)
-    func sync() {
-        _ = view
-        sizeControl.selectedSegment = max(0, choices.sizes.firstIndex { $0.id == choices.size } ?? 0)
-        sizeControl.isEnabled = choices.sizeApplies
-        small.state = choices.small ? .on : .off
-        small.isEnabled = choices.smallApplies
-        strip.state = choices.strip ? .on : .off
-        strip.isEnabled = choices.stripApplies
-        mute.state = choices.mute ? .on : .off
-        mute.isEnabled = choices.muteApplies
-    }
-
-    @objc private func sizePicked() {
-        choices.size = choices.sizes[sizeControl.selectedSegment].id
-        changed()
-    }
-
-    @objc private func toggled() {
-        choices.small = small.state == .on
-        choices.strip = strip.state == .on
-        choices.mute = mute.state == .on
-        changed()
     }
 }
 

@@ -33,6 +33,8 @@ final class AppWindow: NSObject, NSWindowDelegate {
         window.title = "Isomer"
         window.level = Settings.windowLevel
         window.backgroundColor = Settings.windowBackground
+        // one surface: the title bar takes the window colour instead of its own lighter band
+        window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentView = stage
