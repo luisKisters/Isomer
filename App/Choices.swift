@@ -1,4 +1,6 @@
 import Cocoa
+import AVFoundation
+import ImageIO
 
 // What the app window offers for the files in it: target formats (grouped, with hints), size and checkboxes,
 // and the action string for the converter. The Finder dialog (Dialog.swift) keeps its own pop-up lists;
@@ -16,12 +18,14 @@ final class Choices {
     let mode: ConvertDialog.Mode
     /// Target formats in groups; the menu draws a separator between groups
     let groups: [[Item]]
-    /// Sizes for images and videos, empty for the other kinds
-    let sizes: [Item]
+    /// Pixel size of a single image or video (width, height), nil until known or for several files
+    private(set) var pixels: (Int, Int)?
     /// Extension shared by all files, nil if they differ
     private let shared: String?
     var format: String
     var size = ""
+    /// best, high (default), medium, small
+    var quality = "high"
     var small = false
     var strip = false
     var mute = false
@@ -42,7 +46,7 @@ final class Choices {
         mode = m
         self.shared = shared
         self.groups = groups
-        sizes = Choices.sizesFor(m)
+        if sorted.count == 1, m == .image { pixels = Choices.imagePixels(sorted[0]) }
         format = [saved, Choices.fallbackFor(m, shared, svg: exts.contains("svg"))].compactMap { $0 }.first { ids.contains($0) } ?? ids.first ?? ""
     }
 
@@ -86,25 +90,105 @@ final class Choices {
 
     /// Image targets without image options: PDF, and an animated GIF made into a video
     private var isPDF: Bool { format == "pdf" || format == "merge" || format == "mp4" }
-    /// Target is a video file (mp4, mov, mkv, webm): size, reduce and sound apply
+    /// Target is a video file (mp4, mov, mkv, webm): resolution, quality and sound apply
     private var videoOut: Bool { ["mp4", "mov", "mkv", "webm"].contains(format) }
+    private var lossyAudio: Bool { ["mp3", "m4a", "opus"].contains(format) }
 
-    /// The Options button exists for images, videos and audio
+    /// The Options button exists for images, videos and audio (dimmed when nothing applies to the format)
     var hasOptions: Bool { [.image, .video, .audio, .media].contains(mode) }
 
-    /// Each option changes the result only for some formats; the converter ignores the others
+    /// Each option shows only where it changes the result
     var sizeApplies: Bool { mode == .image ? !isPDF : mode == .video && videoOut }
-    var smallApplies: Bool {
+    var qualityApplies: Bool {
         switch mode {
-        case .image: !isPDF
-        case .video: videoOut
-        case .audio, .media: !["wav", "flac", "aiff"].contains(format)
+        case .image: ["jpg", "heic", "webp", "avif"].contains(format)
+        case .video: videoOut || lossyAudio
+        case .audio, .media: lossyAudio
         default: false
         }
     }
-    var stripApplies: Bool { mode == .image && !isPDF }
+    /// "Fewer colours": PNG only
+    var smallApplies: Bool { mode == .image && format == "png" }
+    var stripApplies: Bool { mode == .image && !isPDF && format != "gif" }
     var muteApplies: Bool { mode == .video && videoOut }
-    var optionsEnabled: Bool { sizeApplies || smallApplies || stripApplies || muteApplies }
+    var optionsEnabled: Bool { sizeApplies || qualityApplies || smallApplies || stripApplies || muteApplies }
+
+    /// Resolutions smaller than the file (never larger), each with the pixel size it gives when that is known
+    var sizes: [Item] {
+        guard sizeApplies else { return [] }
+        let known = pixels
+        func dims(long n: Int) -> String {
+            guard let (w, h) = known else { return "" }
+            return w >= h ? "\(n) × \(Int((Double(h) * Double(n) / Double(w)).rounded()))" : "\(Int((Double(w) * Double(n) / Double(h)).rounded())) × \(n)"
+        }
+        func dims(short n: Int) -> String {
+            guard let (w, h) = known else { return "" }
+            let even = { (x: Double) in Int((x / 2).rounded()) * 2 }
+            return w >= h ? "\(even(Double(w) * Double(n) / Double(h))) × \(n)" : "\(n) × \(even(Double(h) * Double(n) / Double(w)))"
+        }
+        var list = [Item(id: "", title: L("Original", "Original"), hint: known.map { "\($0.0) × \($0.1)" } ?? "")]
+        if mode == .image {
+            let long = known.map { max($0.0, $0.1) }
+            for (id, title, n) in [("max3840", "4K", 3840), ("max2560", "2K", 2560), ("max1920", "Full HD", 1920), ("max1280", "HD", 1280), ("max640", L("Klein", "Small"), 640)]
+            where long == nil || long! > n {
+                list.append(Item(id: id, title: title, hint: dims(long: n)))
+            }
+            if let (w, h) = known {
+                list.append(Item(id: "scale50", title: L("Halb", "Half"), hint: "\(w / 2) × \(h / 2)"))
+                list.append(Item(id: "scale25", title: L("Ein Viertel", "Quarter"), hint: "\(w / 4) × \(h / 4)"))
+            } else {
+                list += [Item(id: "scale50", title: L("Halb", "Half"), hint: ""), Item(id: "scale25", title: L("Ein Viertel", "Quarter"), hint: "")]
+            }
+        } else {
+            let short = known.map { min($0.0, $0.1) }
+            for (id, title) in [("2160", "4K"), ("1440", "1440p"), ("1080", "1080p"), ("720", "720p"), ("480", "480p"), ("360", "360p")]
+            where short == nil || short! > Int(id)! {
+                list.append(Item(id: id, title: title, hint: dims(short: Int(id)!)))
+            }
+        }
+        return list
+    }
+
+    /// Quality steps; audio names the bit rate
+    var qualities: [Item] {
+        guard qualityApplies else { return [] }
+        let names = [("best", L("Beste", "Best")), ("high", L("Hoch", "High")), ("medium", L("Mittel", "Medium")), ("small", L("Klein", "Small"))]
+        let audio = mode == .audio || mode == .media || lossyAudio
+        return names.map { id, title in
+            guard audio, let rate = Choices.bitrate(format, id) else { return Item(id: id, title: title, hint: "") }
+            return Item(id: id, title: title, hint: "\(rate) kbps")
+        }
+    }
+
+    /// Bit rate of a quality step for a sound format (the converter uses the same table)
+    static func bitrate(_ format: String, _ quality: String) -> Int? {
+        let table: [String: [String: Int]] = ["mp3": ["best": 320, "high": 256, "medium": 160, "small": 96],
+                                              "m4a": ["best": 320, "high": 256, "medium": 160, "small": 96],
+                                              "opus": ["best": 256, "high": 160, "medium": 96, "small": 64]]
+        return table[format]?[quality]
+    }
+
+    /// Video size, read in the background; `done` runs on the main thread once it is known
+    func loadPixels(_ done: @escaping () -> Void) {
+        guard pixels == nil, files.count == 1, mode == .video else { return }
+        let url = files[0]
+        Task { @MainActor [weak self] in
+            guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
+                  let (natural, transform) = try? await track.load(.naturalSize, .preferredTransform) else { return }
+            let r = CGRect(origin: .zero, size: natural).applying(transform)
+            self?.pixels = (Int(abs(r.width).rounded()), Int(abs(r.height).rounded()))
+            done()
+        }
+    }
+
+    /// Width and height as shown (EXIF orientation applied)
+    private static func imagePixels(_ url: URL) -> (Int, Int)? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        let turned = ((p[kCGImagePropertyOrientation] as? Int) ?? 1) >= 5
+        return turned ? (h, w) : (w, h)
+    }
 
     /// "Choose pages" needs the page field
     var needsPages: Bool { mode == .pdf && format == "pick" }
@@ -112,7 +196,8 @@ final class Choices {
     /// Same format as the single input and nothing in Options: converting would change nothing
     private var nothingToChange: Bool {
         guard let shared, format == shared else { return false }
-        return !(sizeApplies && !size.isEmpty) && !(smallApplies && small) && !(stripApplies && strip) && !(muteApplies && mute)
+        return !(sizeApplies && !size.isEmpty) && !(qualityApplies && quality != "high") && !(smallApplies && small)
+            && !(stripApplies && strip) && !(muteApplies && mute)
     }
 
     var canConvert: Bool {
@@ -122,8 +207,8 @@ final class Choices {
 
     /// The action for the converter, with only the options that apply to the format
     var action: String {
-        Choices.action(mode: mode, format: format, size: sizeApplies ? size : "", small: smallApplies && small,
-                       strip: stripApplies && strip, mute: muteApplies && mute, pages: pages)
+        Choices.action(mode: mode, format: format, size: sizeApplies ? size : "", quality: qualityApplies && quality != "high" ? quality : "",
+                       small: smallApplies && small, strip: stripApplies && strip, mute: muteApplies && mute, pages: pages)
     }
 
     /// Remembers the format for the next file of this kind, as the Finder dialog does
@@ -135,8 +220,10 @@ final class Choices {
     // MARK: Shared with the Finder dialog
 
     /// The action string for the converter (Convert.swift parses it)
-    static func action(mode: ConvertDialog.Mode, format m: String, size: String, small: Bool, strip: Bool, mute: Bool, pages: String) -> String {
-        func flags(_ pairs: [(String, Bool)]) -> String { pairs.filter { $0.1 }.map { ";\($0.0)=1" }.joined() }
+    static func action(mode: ConvertDialog.Mode, format m: String, size: String, quality: String = "", small: Bool, strip: Bool, mute: Bool, pages: String) -> String {
+        func flags(_ pairs: [(String, Bool)]) -> String {
+            pairs.filter { $0.1 }.map { ";\($0.0)=1" }.joined() + (quality.isEmpty ? "" : ";q=\(quality)")
+        }
         switch mode {
         case .image:
             if m == "merge" { return "any.merge" }
@@ -199,19 +286,6 @@ final class Choices {
         case .pdf: "compress"
         case .document: "pdf"
         case .merge: "merge"
-        }
-    }
-
-    private static func sizesFor(_ mode: ConvertDialog.Mode) -> [Item] {
-        switch mode {
-        case .image:
-            return [Item(id: "", title: L("Original", "Original"), hint: ""), Item(id: "max3840", title: "4K", hint: ""),
-                    Item(id: "max1920", title: "Full HD", hint: ""), Item(id: "scale50", title: L("Halb", "Half"), hint: "")]
-        case .video:
-            return [Item(id: "", title: L("Original", "Original"), hint: ""), Item(id: "1080", title: "1080p", hint: ""),
-                    Item(id: "720", title: "720p", hint: ""), Item(id: "480", title: "480p", hint: "")]
-        default:
-            return []
         }
     }
 

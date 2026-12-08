@@ -268,7 +268,6 @@ final class AppWindow: NSObject, NSWindowDelegate {
 // MARK: - Drop target
 
 /// The whole content takes drops. It shows one step at a time, the old one fades out while the new one fades in.
-/// While files are dragged over it, a 1 pt accent line goes around the drop area.
 final class Stage: NSView {
     var accepts: ([URL]) -> Bool = { _ in false }
     var hovering: ([URL]) -> Void = { _ in }
@@ -278,19 +277,12 @@ final class Stage: NSView {
     /// Escape
     var cancel: () -> Void = {}
     private(set) var current: StepView?
-    private let highlight = Highlight()
+    /// Files over the window that can be dropped (no frame is drawn; the start's mark and words show it)
+    private var accepting = false
 
     init() {
         super.init(frame: NSRect(origin: .zero, size: AppWindow.size))
         registerForDraggedTypes([.fileURL])
-        highlight.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(highlight)
-        NSLayoutConstraint.activate([
-            highlight.topAnchor.constraint(equalTo: topAnchor),
-            highlight.leadingAnchor.constraint(equalTo: leadingAnchor),
-            highlight.trailingAnchor.constraint(equalTo: trailingAnchor),
-            highlight.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppWindow.barHeight),   // AppKit: negative lifts it
-        ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -305,7 +297,7 @@ final class Stage: NSView {
         current = step
         old?.retire()
         step.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(step, positioned: .below, relativeTo: highlight)
+        addSubview(step)
         NSLayoutConstraint.activate([
             step.topAnchor.constraint(equalTo: topAnchor),
             step.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -336,7 +328,7 @@ final class Stage: NSView {
         let files = urls(sender)
         guard !files.isEmpty else { return [] }
         if accepts(files) {
-            highlight.isOn = true
+            accepting = true
             hovering(files)
             return .copy
         }
@@ -345,14 +337,14 @@ final class Stage: NSView {
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
-        highlight.isOn = false
+        accepting = false
         leaving()
     }
 
-    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { highlight.isOn }
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { accepting }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        highlight.isOn = false
+        accepting = false
         let files = urls(sender)
         guard accepts(files) else { return false }
         // after the drag session has ended, so Finder isn't kept waiting
@@ -361,17 +353,3 @@ final class Stage: NSView {
     }
 }
 
-/// 1 pt accent line around the drop area (inside its edges), shown while files are dragged over the window
-final class Highlight: NSView {
-    var isOn = false { didSet { needsDisplay = true } }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    override func draw(_ dirtyRect: NSRect) {
-        guard isOn else { return }
-        NSColor.controlAccentColor.setStroke()
-        let path = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
-        path.lineWidth = 1
-        path.stroke()
-    }
-}

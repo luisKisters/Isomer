@@ -508,10 +508,12 @@ final class Converter {
         if fmt == "mp4" { return try gifVideo(file) }
         let size = o["size"] ?? ""
         let small = o["small"] == "1", strip = o["strip"] == "1"
+        // quality step from the app window: best, medium, small ("high" or none = the usual quality)
+        let q = o["q"].flatMap { $0 == "high" ? nil : $0 } ?? ""
         let changes = fmt != ext
-        switch [changes, !size.isEmpty, small, strip].filter({ $0 }).count {
+        switch [changes, !size.isEmpty, small, strip, !q.isEmpty].filter({ $0 }).count {
         case 0: throw Note(L("\(file.lastPathComponent): Es gibt nichts zu ändern.", "\(file.lastPathComponent): nothing to change."))
-        case 1:
+        case 1 where q.isEmpty:
             // single change: proven path (lossless where possible)
             if changes { return try image(fmt, file) }
             if !size.isEmpty { return try image(size, file) }
@@ -533,14 +535,17 @@ final class Converter {
             }
         }
         if small { labels.append(L("komprimiert", "compressed")) }
+        if let label = Self.qualityLabel(q) { labels.append(label) }
         if strip { labels.append(L("ohne Metadaten", "no metadata")) }
         let name = labels.isEmpty ? baseName(file) : baseName(file, labels.joined(separator: ", "))
+        let stepQuality: Double? = q.isEmpty ? nil : (target == "jpg" || target == "webp"
+            ? ["best": 0.95, "medium": 0.72, "small": 0.55][q] : ["best": 0.9, "medium": 0.55, "small": 0.4][q])
         try produce(file.deletingLastPathComponent(), name, target) { out in
             let img = try oriented(s, maxPixel: maxPixel)
             let props = strip ? [:] : carriedProperties(s)
             switch target {
             case "webp":
-                try writeWebP(img, to: out, quality: small ? 0.75 : nil, lossless: !small && ["png", "gif", "bmp", "tiff"].contains(ext))
+                try writeWebP(img, to: out, quality: stepQuality ?? (small ? 0.75 : nil), lossless: stepQuality == nil && !small && ["png", "gif", "bmp", "tiff"].contains(ext))
             case "png" where small:
                 let tmp = out.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".png")
                 defer { try? fm.removeItem(at: tmp) }
@@ -549,8 +554,8 @@ final class Converter {
                                    + ["--output", out.path, "--", tmp.path], okCodes: [0, 98, 99])
                 if code != 0 { try fm.copyItem(at: tmp, to: out) }
             default:
-                let q: Double? = small ? ["jpg": 0.72, "heic": 0.6, "avif": 0.6][target] : nil
-                try write(img, to: out, ext: target, quality: q, props: props)
+                let quality: Double? = stepQuality ?? (small ? ["jpg": 0.72, "heic": 0.6, "avif": 0.6][target] : nil)
+                try write(img, to: out, ext: target, quality: quality, props: props)
             }
         }
     }
@@ -883,14 +888,16 @@ final class Converter {
     func videoCustom(_ o: [String: String], _ file: URL) throws {
         let ext = Kinds.norm(file)
         let fmt = o["fmt"] ?? "same"
+        let q = o["q"].flatMap { $0 == "high" ? nil : $0 } ?? ""
+        if !q.isEmpty, let rate = Self.bitrate(fmt, q) { return try soundOnly(file, fmt, rate) }
         if ["mp3", "m4a", "wav", "flac", "aiff", "opus", "gif"].contains(fmt) { return try video(fmt, file) }
         let container = fmt == "same" ? (["mp4", "mov", "mkv", "webm"].contains(ext) ? ext : "mp4") : fmt
         let size = o["size"] ?? ""
         let small = o["small"] == "1", mute = o["mute"] == "1"
         let changes = container != ext
-        switch [changes, !size.isEmpty, small, mute].filter({ $0 }).count {
+        switch [changes, !size.isEmpty, small, mute, !q.isEmpty].filter({ $0 }).count {
         case 0: throw Note(L("\(file.lastPathComponent): Es gibt nichts zu ändern.", "\(file.lastPathComponent): nothing to change."))
-        case 1 where !(small && container == "webm"):
+        case 1 where !(small && container == "webm") && q.isEmpty:
             if changes { return try video(container, file) }
             if !size.isEmpty { return try video(size, file) }
             return try video(small ? "compress" : "mute", file)
@@ -902,11 +909,15 @@ final class Converter {
         var args = ["-map", "0:v:0"] + (mute ? [] : ["-map", "0:a:0?"]) + ["-map_metadata", "0"]
         if !size.isEmpty { args += ["-vf", scaleFilter(size)] }
         if container == "webm" {
-            args += ["-c:v", "libvpx-vp9", "-crf", small ? "38" : "32", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p"]
+            let crf = ["best": "28", "medium": "36", "small": "40"][q] ?? (small ? "38" : "32")
+            args += ["-c:v", "libvpx-vp9", "-crf", crf, "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p"]
             args += mute ? ["-an"] : ["-c:a", "libopus", "-b:a", small ? "96k" : "128k"]
         } else {
-            if !small && size.isEmpty && ["h264", "hevc"].contains(p.v) {
+            if !small && size.isEmpty && q.isEmpty && ["h264", "hevc"].contains(p.v) {
                 args += ["-c:v", "copy"] + (p.v == "hevc" ? ["-tag:v", "hvc1"] : [])
+            } else if !q.isEmpty {
+                // quality step: H.264 (HEVC for 10-bit sources), lower CRF = better
+                args += tenBit ? hevc(["best": 20, "medium": 26, "small": 30][q] ?? 23, tenBit: true) : h264(["best": 18, "medium": 24, "small": 28][q] ?? 21)
             } else {
                 args += small ? hevc(26, tenBit: tenBit) : (tenBit ? hevc(23, tenBit: true) : h264(21))
             }
@@ -916,11 +927,41 @@ final class Converter {
         var labels: [String] = []
         if !size.isEmpty { labels.append("\(size)p") }
         if small { labels.append(L("komprimiert", "compressed")) }
+        if let label = Self.qualityLabel(q) { labels.append(label) }
         if mute { labels.append(L("ohne Ton", "no sound")) }
         let name = labels.isEmpty ? baseName(file) : baseName(file, labels.joined(separator: ", "))
         try produce(file.deletingLastPathComponent(), name, container) { out in
             try ffmpeg(file, args, out: out, duration: p.duration)
             if small && size.isEmpty { try requireSmaller(out, than: file, L("\(file.lastPathComponent) ist schon gut komprimiert.", "\(file.lastPathComponent) is already well compressed.")) }
+        }
+    }
+
+    /// Bit rate of a quality step for a sound format (same table as the app window, Choices.bitrate)
+    static func bitrate(_ format: String, _ quality: String) -> Int? {
+        let table: [String: [String: Int]] = ["mp3": ["best": 320, "high": 256, "medium": 160, "small": 96],
+                                              "m4a": ["best": 320, "high": 256, "medium": 160, "small": 96],
+                                              "opus": ["best": 256, "high": 160, "medium": 96, "small": 64]]
+        return table[format]?[quality]
+    }
+
+    /// Words for the file name: "Sunset (best quality).webp"; nil for the usual quality
+    static func qualityLabel(_ q: String) -> String? {
+        switch q {
+        case "best": L("beste Qualität", "best quality")
+        case "medium": L("mittlere Qualität", "medium quality")
+        case "small": L("klein", "small")
+        default: nil
+        }
+    }
+
+    /// The sound of a video or audio file at a set bit rate
+    func soundOnly(_ file: URL, _ fmt: String, _ kbps: Int) throws {
+        let p = probe(file)
+        if p.a.isEmpty { throw Fail(L("\(file.lastPathComponent) hat keinen Ton", "\(file.lastPathComponent) has no sound")) }
+        let codec = fmt == "mp3" ? "libmp3lame" : fmt == "opus" ? "libopus" : "aac_at"
+        let name = Kinds.norm(file) == fmt ? baseName(file, "\(kbps) kbps") : baseName(file)
+        try produce(file.deletingLastPathComponent(), name, fmt) {
+            try ffmpeg(file, ["-map", "0:a:0", "-vn", "-map_metadata", "0", "-c:a", codec, "-b:a", "\(kbps)k"], out: $0, duration: p.duration)
         }
     }
 
@@ -930,7 +971,7 @@ final class Converter {
         let same: [String: Set<String>] = ["mp3": ["mp3"], "m4a": ["aac"], "flac": ["flac"], "opus": ["opus"]]
         if same[target]?.contains(p.a) == true { return ["-c:a", "copy"] }
         switch target {
-        case "mp3": return ["-c:a", "libmp3lame", "-q:a", "2"]
+        case "mp3": return ["-c:a", "libmp3lame", "-b:a", "256k"]
         case "m4a": return ["-c:a", "aac_at", "-b:a", "256k"]
         case "wav": return ["-c:a", hi ? "pcm_s24le" : "pcm_s16le"]
         case "aiff": return ["-c:a", hi ? "pcm_s24be" : "pcm_s16be"]
@@ -947,6 +988,7 @@ final class Converter {
             let fmt = o["fmt"].flatMap { $0 == "same" ? nil : $0 } ?? ext
             // lossless targets can't be shrunk; if the format stays, compress as with "Reduce"
             let small = o["small"] == "1" && (fmt == ext || !["wav", "flac", "aiff"].contains(fmt))
+            if let q = o["q"], q != "high", let rate = Self.bitrate(fmt, q) { return try soundOnly(file, fmt, rate) }
             if !small {
                 if fmt == ext { throw Note(L("\(file.lastPathComponent): Es gibt nichts zu ändern.", "\(file.lastPathComponent): nothing to change.")) }
                 return try audio(fmt, file)

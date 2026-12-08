@@ -143,7 +143,7 @@ final class StartStep: StepView {
         mark.widthAnchor.constraint(equalToConstant: 40).isActive = true
         mark.heightAnchor.constraint(equalToConstant: 40).isActive = true
 
-        let open = barButton(L("Öffnen …", "Open…"), target: self, action: #selector(openPressed), isDefault: true)
+        let open = barButton(L("Öffnen", "Open"), target: self, action: #selector(openPressed), isDefault: true)
         fillBar(left: [barText(L("Oder im Finder Rechtsklick auf Dateien", "Or right-click files in Finder"))], right: [open])
         area.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(openPressed)))
         show(state)
@@ -180,8 +180,10 @@ final class ReadyStep: StepView {
     private let formats = NSPopUpButton(frame: .zero, pullsDown: false)
     private let pages = NSTextField()
     private let convert = NSButton()
-    /// "Options" pull-down: sizes and on/off items with checkmarks, built each time it opens
-    private var options: NSPopUpButton?
+    /// "Options": a popover with a form, rows only for what changes the chosen format
+    private var options: NSButton?
+    private let popover = NSPopover()
+    private var form: OptionsForm?
     private var rows: [String: Choices.Item] = [:]
     private var hintTab: CGFloat = 0
     private var widthLock: NSLayoutConstraint?
@@ -220,15 +222,16 @@ final class ReadyStep: StepView {
 
         var left: [NSView] = [formats]
         if choices.hasOptions {
-            let button = NSPopUpButton(frame: .zero, pullsDown: true)
-            button.controlSize = .large
-            button.menu?.autoenablesItems = false
-            button.menu?.delegate = self
-            let title = NSMenuItem(title: L("Optionen", "Options"), action: nil, keyEquivalent: "")
-            title.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
-            button.menu?.addItem(title)
+            let button = barButton(L("Optionen", "Options"), target: self, action: #selector(optionsPressed))
+            button.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
+            button.imagePosition = .imageLeading
             options = button
             left.append(button)
+            let form = OptionsForm(choices: choices) { [weak self] in self?.refresh() }
+            self.form = form
+            popover.contentViewController = form
+            popover.behavior = .transient
+            choices.loadPixels {}   // video size for the resolutions, ready before Options is clicked
         }
         fillBar(left: left, right: [convert])
         refresh()
@@ -289,47 +292,17 @@ final class ReadyStep: StepView {
         refresh()
     }
 
-    /// The Options menu: "Size" with the sizes (one checked), then the on/off items. Items that don't change
-    /// the chosen format are dimmed.
-    private func fillOptions(_ menu: NSMenu) {
-        while menu.items.count > 1 { menu.removeItem(at: 1) }
-        func add(_ title: String, _ on: Bool, _ enabled: Bool, _ action: Selector, _ id: String) {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-            item.target = self
-            item.state = on ? .on : .off
-            item.isEnabled = enabled
-            item.representedObject = id
-            menu.addItem(item)
-        }
-        if !choices.sizes.isEmpty {
-            menu.addItem(.sectionHeader(title: L("Größe", "Size")))
-            for size in choices.sizes {
-                add(size.title, size.id == choices.size, choices.sizeApplies, #selector(sizePicked(_:)), size.id)
-            }
-            menu.addItem(.separator())
-        }
-        add(L("Dateigröße verringern", "Reduce File Size"), choices.small, choices.smallApplies, #selector(toggled(_:)), "small")
-        if choices.mode == .image {
-            add(L("Ort und Kameradaten entfernen", "Remove Location and Camera Data"), choices.strip, choices.stripApplies, #selector(toggled(_:)), "strip")
-        }
-        if choices.mode == .video {
-            add(L("Ton entfernen", "Remove Sound"), choices.mute, choices.muteApplies, #selector(toggled(_:)), "mute")
-        }
+    @objc private func optionsPressed() {
+        guard let options, options.isEnabled, let form else { return }
+        if popover.isShown { return popover.close() }
+        form.build()
+        popover.contentSize = form.view.fittingSize
+        popover.show(relativeTo: options.bounds, of: options, preferredEdge: .maxY)
     }
 
-    @objc private func sizePicked(_ item: NSMenuItem) {
-        choices.size = item.representedObject as? String ?? ""
-        refresh()
-    }
-
-    @objc private func toggled(_ item: NSMenuItem) {
-        switch item.representedObject as? String {
-        case "small": choices.small.toggle()
-        case "strip": choices.strip.toggle()
-        case "mute": choices.mute.toggle()
-        default: break
-        }
-        refresh()
+    override func retire() {
+        popover.close()
+        super.retire()
     }
 
     @objc private func convertPressed() {
@@ -340,10 +313,6 @@ final class ReadyStep: StepView {
 
 extension ReadyStep: NSMenuDelegate {
     /// Rows get their hints as the menu opens; the pop-up keeps its width meanwhile, so nothing beside it moves
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        if menu === options?.menu { fillOptions(menu) }
-    }
-
     func menuWillOpen(_ menu: NSMenu) {
         guard menu === formats.menu else { return }
         widthLock = formats.widthAnchor.constraint(equalToConstant: formats.frame.width)
@@ -378,6 +347,148 @@ extension ReadyStep: NSTextFieldDelegate {
     func controlTextDidChange(_ obj: Notification) {
         choices.pages = pages.stringValue
         refresh()
+    }
+}
+
+/// The Options popover: one row per option that changes the chosen format; label on the left, control on the
+/// right, a line between the rows. No title and no box inside the popover.
+final class OptionsForm: NSViewController {
+    private let choices: Choices
+    private let changed: () -> Void
+    private static let width: CGFloat = 300
+
+    init(choices: Choices, changed: @escaping () -> Void) {
+        self.choices = choices
+        self.changed = changed
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() {
+        view = NSView()
+        build()
+    }
+
+    /// Rows for the format chosen right now (called each time the popover opens)
+    func build() {
+        if !isViewLoaded { return loadView() }
+        view.subviews.forEach { $0.removeFromSuperview() }
+        var rows: [NSView] = []
+        if !choices.sizes.isEmpty {
+            rows.append(row(L("Auflösung", "Resolution"), nil, popUp(choices.sizes, selected: choices.size, action: #selector(sizePicked(_:)))))
+        }
+        if !choices.qualities.isEmpty {
+            rows.append(row(L("Qualität", "Quality"), nil, popUp(choices.qualities, selected: choices.quality, action: #selector(qualityPicked(_:)))))
+        }
+        if choices.smallApplies {
+            rows.append(row(L("Weniger Farben", "Fewer colours"), L("Viel kleiner, für Grafiken und Bildschirmfotos", "Much smaller, for graphics and screenshots"),
+                            toggle(choices.small, tag: 1)))
+        }
+        if choices.stripApplies { rows.append(row(L("Ort und Kameradaten entfernen", "Remove location and camera data"), nil, toggle(choices.strip, tag: 2))) }
+        if choices.muteApplies { rows.append(row(L("Ton entfernen", "Remove sound"), nil, toggle(choices.mute, tag: 3))) }
+
+        var items: [NSView] = []
+        for (i, r) in rows.enumerated() {
+            if i > 0 {
+                let line = NSBox()
+                line.boxType = .separator
+                items.append(line)
+            }
+            items.append(r)
+        }
+        let stack = NSStackView(views: items)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 0
+        stack.edgeInsets = NSEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stack.widthAnchor.constraint(equalToConstant: Self.width),
+        ])
+        for item in items { item.widthAnchor.constraint(equalToConstant: Self.width - 32).isActive = true }
+    }
+
+    /// Label (with an optional line below it) on the left, the control on the right, at least 36 pt high
+    private func row(_ title: String, _ detail: String?, _ control: NSView) -> NSView {
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 13)
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        var texts: [NSView] = [label]
+        if let detail {
+            let sub = NSTextField(wrappingLabelWithString: detail)
+            sub.font = .systemFont(ofSize: 11)
+            sub.textColor = .secondaryLabelColor
+            sub.preferredMaxLayoutWidth = 190
+            texts.append(sub)
+        }
+        let left = NSStackView(views: texts)
+        left.orientation = .vertical
+        left.alignment = .leading
+        left.spacing = 1
+        let space = NSView()
+        space.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = NSStackView(views: [left, space, control])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 8
+        row.edgeInsets = NSEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        row.heightAnchor.constraint(greaterThanOrEqualToConstant: 36).isActive = true
+        return row
+    }
+
+    /// Borderless pop-up as in System Settings; each entry shows the pixel size or bit rate it gives below its name
+    private func popUp(_ items: [Choices.Item], selected: String, action: Selector) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        button.isBordered = false
+        button.font = .systemFont(ofSize: 13)
+        for item in items {
+            let entry = NSMenuItem(title: item.title, action: nil, keyEquivalent: "")
+            entry.representedObject = item.id
+            if !item.hint.isEmpty, #available(macOS 14.4, *) { entry.subtitle = item.hint }
+            button.menu?.addItem(entry)
+        }
+        if let i = items.firstIndex(where: { $0.id == selected }) { button.selectItem(at: i) }
+        button.target = self
+        button.action = action
+        return button
+    }
+
+    private func toggle(_ on: Bool, tag: Int) -> NSSwitch {
+        let s = NSSwitch()
+        s.controlSize = .small
+        s.state = on ? .on : .off
+        s.tag = tag
+        s.target = self
+        s.action = #selector(toggled(_:))
+        return s
+    }
+
+    @objc private func sizePicked(_ sender: NSPopUpButton) {
+        choices.size = sender.selectedItem?.representedObject as? String ?? ""
+        changed()
+    }
+
+    @objc private func qualityPicked(_ sender: NSPopUpButton) {
+        choices.quality = sender.selectedItem?.representedObject as? String ?? "high"
+        changed()
+    }
+
+    @objc private func toggled(_ sender: NSSwitch) {
+        let on = sender.state == .on
+        switch sender.tag {
+        case 1: choices.small = on
+        case 2: choices.strip = on
+        case 3: choices.mute = on
+        default: break
+        }
+        changed()
     }
 }
 
