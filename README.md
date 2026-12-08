@@ -55,8 +55,8 @@ You can also open Isomer like any other app and drop files into its window or on
 | **Images**<br><sub>JPEG, PNG, HEIC, WebP, AVIF, TIFF, GIF, JPEG XL, RAW, PSD, SVG …</sub> | other format, PDF, animated GIF to MP4, resize (4K, Full HD …), reduce file size, remove location and camera data, combine into one PDF |
 | **Videos**<br><sub>MOV, MP4, MKV, AVI, WebM …</sub> | MP4, MOV, MKV, WebM, GIF, audio only (MP3, M4A, WAV, FLAC, AIFF, Opus), Full HD, 720p, 480p, reduce file size, remove sound |
 | **Audio**<br><sub>MP3, M4A, WAV, FLAC, AIFF, OGG …</sub> | MP3, M4A, WAV, FLAC, AIFF, Opus, reduce file size |
-| **PDF** | make smaller, save pages separately, split into two halves, choose pages, merge, to JPEG, PNG, Word or text |
-| **Documents**<br><sub>Word, ODT, RTF, HTML, text, Markdown, EPUB</sub> | PDF, Word, OpenDocument, RTF, plain text, HTML, e-book (EPUB) |
+| **PDF** | make smaller, save pages separately, split into two halves, choose pages, merge, to JPEG, PNG, Word, e-book (EPUB) or text |
+| **Documents and e-books**<br><sub>Word, ODT, RTF, HTML, text, Markdown, EPUB, Kindle (MOBI, AZW, AZW3), FB2</sub> | PDF, Word, OpenDocument, RTF, plain text, HTML, e-book (EPUB, Kindle MOBI, FB2) |
 
 ### Many files at once
 

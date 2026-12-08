@@ -10,7 +10,9 @@ enum Kinds {
                                      "mxf", "vob", "f4v", "asf", "divx"]
     static let audio: Set<String> = ["mp3", "m4a", "aac", "wav", "aif", "aiff", "flac", "ogg", "opus", "wma", "caf", "m4b", "amr",
                                      "aifc", "ac3", "eac3", "dts", "mka", "oga", "m4r"]
-    static let document: Set<String> = ["docx", "doc", "rtf", "rtfd", "odt", "txt", "text", "html", "htm", "webarchive", "md", "markdown", "epub"]
+    static let document: Set<String> = Set(["docx", "doc", "rtf", "rtfd", "odt", "txt", "text", "html", "htm", "webarchive", "md", "markdown"]).union(book)
+    /// E-books: chapters and a cover
+    static let book: Set<String> = ["epub", "mobi", "azw", "azw3", "prc", "fb2"]
 
     static func kind(_ url: URL) -> FileKind {
         let e = url.pathExtension.lowercased()

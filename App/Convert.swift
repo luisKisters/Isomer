@@ -115,7 +115,7 @@ final class Converter {
 
     // MARK: Output
 
-    private let fm = FileManager.default
+    let fm = FileManager.default
     /// Folder picked by the user; nil = next to the original
     private var outputDir: URL?
     /// Result folders created by `folder`, their contents stay in them
@@ -649,17 +649,18 @@ final class Converter {
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw Fail(L("Das PDF enthält keinen Text (vermutlich gescannt).", "The PDF contains no text (probably scanned).")) }
             try produce(dir, baseName(file), "txt") { out in try text.write(to: out, atomically: false, encoding: .utf8) }
 
-        case "docx":
+        case "docx", "epub":
             let doc = try openPDF(file)
             let all = NSMutableAttributedString()
             for i in 0..<doc.pageCount {
                 if let a = doc.page(at: i)?.attributedString {
-                    if all.length > 0 { all.append(NSAttributedString(string: "\n\u{0C}")) }
+                    if all.length > 0 { all.append(NSAttributedString(string: op == "epub" ? "\n" : "\n\u{0C}")) }
                     all.append(a)
                 }
             }
             if all.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { throw Fail(L("Das PDF enthält keinen Text (vermutlich gescannt).", "The PDF contains no text (probably scanned).")) }
-            try produce(dir, baseName(file), "docx") { out in
+            try produce(dir, baseName(file), op) { out in
+                if op == "epub" { return try writeEPUB(reflow(all), title: baseName(file), to: out) }
                 let data = try all.data(from: NSRange(location: 0, length: all.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
                 try data.write(to: out)
             }
@@ -1038,7 +1039,7 @@ final class Converter {
             "html": .html, "webarchive": .webArchive,
         ]
         let ext = Kinds.norm(file)
-        if ext == "epub" { return try readEPUB(file).chapters.reduce(into: NSMutableAttributedString()) { all, chapter in
+        if Kinds.book.contains(ext) { return try readBook(file).chapters.reduce(into: NSMutableAttributedString()) { all, chapter in
             if all.length > 0 { all.append(NSAttributedString(string: "\n")) }
             all.append(chapter)
         } }
@@ -1067,10 +1068,11 @@ final class Converter {
         let dir = file.deletingLastPathComponent()
         defer { cleanUpBooks() }
         // E-book to PDF: each chapter starts on a new page
-        if op == "pdf", Kinds.norm(file) == "epub" {
-            let (chapters, cover) = try readEPUB(file)
+        if op == "pdf", Kinds.book.contains(Kinds.norm(file)) {
+            let (chapters, cover) = try readBook(file)
             try produce(dir, baseName(file), op) { out in
                 var pages: [PDFPage] = []
+                var sources: [PDFDocument] = []   // keep the documents alive that the pages belong to, otherwise the pages come out blank
                 if let cover, let page = try? pdfPage(cover) { pages.append(page) }
                 for (i, chapter) in chapters.enumerated() {
                     if cancelled { return }
@@ -1078,6 +1080,7 @@ final class Converter {
                     let part = out.deletingLastPathComponent().appendingPathComponent("kapitel-\(i).pdf")
                     try onMain { try printPDF(chapter, to: part) }
                     guard let d = PDFDocument(url: part) else { continue }
+                    sources.append(d)
                     // without the empty page that trailing line breaks can leave at the end of a chapter
                     var count = d.pageCount
                     if count > 1, let last = d.page(at: count - 1), (last.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -1094,7 +1097,9 @@ final class Converter {
             switch op {
             case "pdf": try onMain { try printPDF(doc, to: out) }
             case "epub": try writeEPUB(doc, title: baseName(file), to: out)
-            case "txt": try doc.string.write(to: out, atomically: false, encoding: .utf8)
+            case "mobi": try writeMOBI(try chapters(file, doc), title: baseName(file), to: out)
+            case "fb2": try writeFB2(try chapters(file, doc), title: baseName(file), to: out)
+            case "txt": try doc.string.replacingOccurrences(of: "\u{FFFC}", with: "").write(to: out, atomically: false, encoding: .utf8)
             case "docx", "odt", "rtf", "html":
                 let t: NSAttributedString.DocumentType = ["docx": .officeOpenXML, "odt": .openDocument, "rtf": .rtf, "html": .html][op]!
                 let data = try onMain { try doc.data(from: range, documentAttributes: [.documentType: t]) }
@@ -1155,7 +1160,7 @@ final class Converter {
     // MARK: E-books (EPUB)
 
     /// Unpacked e-books, removed once the conversion is done
-    private var bookFolders: [URL] = []
+    var bookFolders: [URL] = []
 
     func cleanUpBooks() {
         for f in bookFolders { try? fm.removeItem(at: f) }

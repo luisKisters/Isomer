@@ -165,7 +165,8 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
                                             ("pick", L("Seiten auswählen", "Choose pages"))]
             if multi { list.append(("merge", L("Zusammenfügen", "Merge"))) }
             list += [("-", ""), ("jpg", L("In JPEG umwandeln", "Convert to JPEG")), ("png", L("In PNG umwandeln", "Convert to PNG")),
-                     ("docx", L("In Word umwandeln", "Convert to Word")), ("txt", L("In Text umwandeln", "Convert to Text"))]
+                     ("docx", L("In Word umwandeln", "Convert to Word")), ("epub", L("In E-Book umwandeln", "Convert to e-book")),
+                     ("txt", L("In Text umwandeln", "Convert to Text"))]
             main = popup(list, fallback: "compress")
             _ = row(L("Aktion:", "Action:"), main)
             let f = NSTextField(string: "")
@@ -176,7 +177,8 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
 
         case .document:
             main = popup(targets([("pdf", "PDF"), ("docx", "Word"), ("odt", "OpenDocument"), ("rtf", "RTF"), ("txt", L("Text", "Plain Text")), ("html", "HTML"),
-                                   ("-", ""), ("epub", L("E-Book (EPUB)", "E-Book (EPUB)"))]), fallback: "pdf")
+                                   ("-", ""), ("epub", L("E-Book (EPUB)", "E-Book (EPUB)")),
+                                   ("mobi", "Kindle (MOBI)"), ("fb2", "FictionBook (FB2)")]), fallback: "pdf")
             _ = row("Format:", main)
 
         case .merge:

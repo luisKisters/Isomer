@@ -55,8 +55,8 @@ Du kannst Isomer auch ganz normal öffnen und Dateien ins Fenster oder auf das D
 | **Bilder**<br><sub>JPEG, PNG, HEIC, WebP, AVIF, TIFF, GIF, JPEG XL, RAW, PSD, SVG …</sub> | anderes Format, PDF, animiertes GIF zu MP4, kleiner rechnen (4K, Full HD …), Dateigröße verringern, Ort und Kameradaten entfernen, mehrere zu einer PDF |
 | **Videos**<br><sub>MOV, MP4, MKV, AVI, WebM …</sub> | MP4, MOV, MKV, WebM, GIF, nur Ton (MP3, M4A, WAV, FLAC, AIFF, Opus), Full HD, 720p, 480p, Dateigröße verringern, Ton entfernen |
 | **Audio**<br><sub>MP3, M4A, WAV, FLAC, AIFF, OGG …</sub> | MP3, M4A, WAV, FLAC, AIFF, Opus, Dateigröße verringern |
-| **PDF** | verkleinern, Seiten einzeln speichern, in zwei Hälften teilen, Seiten auswählen, zusammenfügen, in JPEG, PNG, Word oder Text |
-| **Dokumente**<br><sub>Word, ODT, RTF, HTML, Text, Markdown, EPUB</sub> | PDF, Word, OpenDocument, RTF, Text, HTML, E-Book (EPUB) |
+| **PDF** | verkleinern, Seiten einzeln speichern, in zwei Hälften teilen, Seiten auswählen, zusammenfügen, in JPEG, PNG, Word, E-Book (EPUB) oder Text |
+| **Dokumente und E-Books**<br><sub>Word, ODT, RTF, HTML, Text, Markdown, EPUB, Kindle (MOBI, AZW, AZW3), FB2</sub> | PDF, Word, OpenDocument, RTF, Text, HTML, E-Book (EPUB, Kindle-MOBI, FB2) |
 
 ### Mehrere Dateien auf einmal
 
