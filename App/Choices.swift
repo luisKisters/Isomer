@@ -340,6 +340,7 @@ final class Choices {
                 [item("jpg", L("In JPEG umwandeln", "Convert to JPEG"), L("Ein Bild pro Seite", "One image per page")),
                  item("png", L("In PNG umwandeln", "Convert to PNG"), L("Ein Bild pro Seite", "One image per page")),
                  item("docx", L("In Word umwandeln", "Convert to Word"), L("Text und Bilder, bearbeitbar", "Text and pictures, editable")),
+                 item("epub", L("In E-Book umwandeln", "Convert to e-book"), L("EPUB, Text passt sich dem Bildschirm an", "EPUB, text fits the screen")),
                  item("txt", L("In Text umwandeln", "Convert to Text"), L("Nur der Text", "Only the words"))],
             ]
         case .document:
@@ -349,7 +350,9 @@ final class Choices {
                      item("rtf", "RTF", L("Öffnet sich in jedem Editor", "Opens in any editor")),
                      item("txt", L("Text", "Plain Text"), L("Nur der Text", "Only the words")),
                      item("html", "HTML", L("Eine Webseite", "A web page"))].filter { $0.id != shared },
-                    [item("epub", L("E-Book (EPUB)", "E-Book (EPUB)"), L("Für E-Book-Reader", "For e-book readers"))].filter { $0.id != shared }]
+                    [item("epub", L("E-Book (EPUB)", "E-Book (EPUB)"), L("Für Apple Books, Kobo, Tolino", "For Apple Books, Kobo, Tolino")),
+                     item("mobi", "Kindle (MOBI)", L("Für Kindle per USB", "For Kindle over USB")),
+                     item("fb2", "FictionBook (FB2)", L("Für FB2-Reader", "For FB2 readers"))].filter { $0.id != shared }]
         case .merge:
             return [[item("merge", L("Zu einer PDF", "Merge into one PDF"),
                           L("Bilder und Seiten in einer Datei", "Pictures and pages in one file"))]]

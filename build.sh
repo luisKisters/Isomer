@@ -11,7 +11,7 @@ APP="$B/$NAME.app"
 rm -rf "$B"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 swiftc -O -swift-version 5 -target arm64-apple-macos14.0 -module-name Isomer \
-  Shared/Kinds.swift App/Convert.swift App/Text.swift App/Settings.swift App/Dialog.swift App/Choices.swift App/Parts.swift App/Steps.swift App/AppWindow.swift App/Progress.swift App/AppDelegate.swift App/main.swift -o "$APP/Contents/MacOS/$NAME"
+  Shared/Kinds.swift App/Convert.swift App/Ebooks.swift App/Text.swift App/Settings.swift App/Dialog.swift App/Choices.swift App/Parts.swift App/Steps.swift App/AppWindow.swift App/Progress.swift App/AppDelegate.swift App/main.swift -o "$APP/Contents/MacOS/$NAME"
 cp App/Info.plist "$APP/Contents/Info.plist"
 cp -R App/de.lproj App/en.lproj "$APP/Contents/Resources/"   # German or English, following the system language
 # Icon with light and dark appearance (Icon Composer). Compile it under the app name:

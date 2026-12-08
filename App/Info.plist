@@ -32,6 +32,11 @@
 				<string>public.html</string>
 				<string>com.apple.webarchive</string>
 				<string>net.daringfireball.markdown</string>
+				<string>org.idpf.epub-container</string>
+				<string>com.amazon.mobi-ebook</string>
+				<string>com.amazon.azw-ebook</string>
+				<string>com.amazon.azw3-ebook</string>
+				<string>org.gribuser.fictionbook</string>
 			</array>
 		</dict>
 	</array>
@@ -53,6 +58,82 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.amazon.mobi-ebook</string>
+			<key>UTTypeDescription</key>
+			<string>Kindle e-book (MOBI)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>mobi</string>
+					<string>prc</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.amazon.azw-ebook</string>
+			<key>UTTypeDescription</key>
+			<string>Kindle e-book (AZW)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>azw</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.amazon.azw3-ebook</string>
+			<key>UTTypeDescription</key>
+			<string>Kindle e-book (AZW3)</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>azw3</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.gribuser.fictionbook</string>
+			<key>UTTypeDescription</key>
+			<string>FictionBook e-book</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>fb2</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>NSServices</key>
 	<array>
 		<dict>
@@ -82,6 +163,11 @@
 				<string>public.html</string>
 				<string>com.apple.webarchive</string>
 				<string>net.daringfireball.markdown</string>
+				<string>org.idpf.epub-container</string>
+				<string>com.amazon.mobi-ebook</string>
+				<string>com.amazon.azw-ebook</string>
+				<string>com.amazon.azw3-ebook</string>
+				<string>org.gribuser.fictionbook</string>
 			</array>
 		</dict>
 	</array>
