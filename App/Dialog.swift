@@ -54,7 +54,7 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
         return nil
     }
 
-    private static func mode(for kinds: Set<FileKind>) -> Mode? {
+    static func mode(for kinds: Set<FileKind>) -> Mode? {
         if kinds.count > 1 {
             if kinds.isSubset(of: [.image, .pdf]) { return .merge }
             if kinds.isSubset(of: [.video, .audio]) { return .media }

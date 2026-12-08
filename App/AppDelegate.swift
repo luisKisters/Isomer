@@ -256,7 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         gotJob = true
         quitTimer?.invalidate()
         queue.append(job)
-        if job.inWindow { appWindow?.started(job, title: windowTitle(job)) }
+        if job.inWindow { appWindow?.started(job) }
         next()
     }
 
@@ -348,10 +348,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    /// Bold line in the app window while converting: file name, or "3 Files"
-    func windowTitle(_ job: Job) -> String {
-        job.files.count == 1 ? job.files[0].lastPathComponent : L("\(job.files.count) Dateien", "\(job.files.count) Files")
-    }
 
     /// „„Film.mov“ wird umgewandelt.“ / “Converting “Film.mov”…”
     func title(_ job: Job) -> String {

@@ -1,34 +1,34 @@
 import Cocoa
-import SwiftUI
+
+// The app's own window when it is opened directly (double-click, Dock, "Open With").
+// One window of 400 × 340 that never changes size. Its content is a step: drop area above, bar below.
+// Start (drop files or Open…) → ready (format, Options, Convert) → converting → done, or failed.
+// Files can be dropped anywhere in the window, except while something is being converted.
 
 final class AppWindow: NSObject, NSWindowDelegate {
-    enum Page { case empty, options, working, done }
+    /// Content size of every step; the window is not resizable
+    static let size = NSSize(width: 400, height: 340)
+    static let barHeight: CGFloat = 56
 
-    static let width: CGFloat = 400
+    enum Phase { case start, ready, working, done, failed }
 
     let window: NSWindow
-    private(set) var page = Page.empty
+    private(set) var phase = Phase.start
     private let stage = Stage()
-    private var current: NSView?
-    private var dialog: ConvertDialog?
-    private var progressPage: ProgressPage?
-    private let emptyModel = DropModel()
-    private lazy var emptyView: NSView = {
-        let v = NSHostingView(rootView: EmptyState(model: emptyModel, choose: { [weak self] in self?.choose() }))
-        v.frame.size = NSSize(width: Self.width, height: 190)
-        return v
-    }()
+    private var choices: Choices?
     private var refuseTimer: Timer?
     private var token = UUID()
     private var lastProgress: (Double?, Date)?
 
+    /// Convert the files with the chosen action
     var onConvert: (Job) -> Void = { _ in }
+    /// Stop button or window closed while converting
     var onStop: () -> Void = {}
     var onClose: () -> Void = {}
 
     override init() {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 190),
-                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.titled, .closable, .miniaturizable],
+                          backing: .buffered, defer: false)
         super.init()
         window.title = "Isomer"
         window.level = Settings.windowLevel
@@ -37,9 +37,16 @@ final class AppWindow: NSObject, NSWindowDelegate {
         window.delegate = self
         window.contentView = stage
         stage.accepts = { [weak self] files in self?.accepts(files) ?? false }
+        stage.hovering = { [weak self] files in self?.hovering(files) }
+        stage.leaving = { [weak self] in self?.leaving() }
         stage.refused = { [weak self] files in self?.flashRefused(files) }
         stage.dropped = { [weak self] files in self?.open(files) }
-        go(to: emptyView, .empty, animated: false)
+        // Escape stops a conversion, as the Stop button did before
+        stage.cancel = { [weak self] in
+            if self?.phase == .working { self?.onStop() }
+        }
+        window.initialFirstResponder = stage
+        showStart(animated: false)
     }
 
     // MARK: Showing
@@ -64,63 +71,10 @@ final class AppWindow: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Swaps the page: old one fades out, new one fades in, the window grows or shrinks with its top edge in place
-    private func go(to view: NSView, _ newPage: Page, animated: Bool = true) {
-        page = newPage
-        guard view !== current else { return }
-        let size = view === emptyView ? view.frame.size : fitting(view)
-        let old = current
-        current = view
-        view.translatesAutoresizingMaskIntoConstraints = true
-        view.autoresizingMask = [.minYMargin]
-        view.frame = NSRect(x: 0, y: stage.bounds.height - size.height, width: Self.width, height: size.height)
-        view.alphaValue = animated ? 0 : 1
-        stage.addSubview(view, positioned: .below, relativeTo: stage.highlight)
-
-        var f = window.frame
-        let content = window.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: Self.width, height: size.height)))
-        f.origin.y += f.height - content.height
-        f.size = content.size
-
-        guard animated, window.isVisible else {
-            old?.removeFromSuperview()
-            window.setFrame(f, display: true)
-            return
-        }
-        NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.22
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            old?.animator().alphaValue = 0
-            view.animator().alphaValue = 1
-            window.animator().setFrame(f, display: true)
-        }, completionHandler: { [weak self] in
-            if self?.current !== old { old?.removeFromSuperview() }
-        })
-    }
-
-    private func fitting(_ view: NSView) -> NSSize {
-        view.layoutSubtreeIfNeeded()
-        return NSSize(width: Self.width, height: ceil(view.fittingSize.height))
-    }
-
-    /// Options got taller or shorter (page field for "Choose pages")
-    private func refit() {
-        guard let view = current, page == .options else { return }
-        let size = fitting(view)
-        var f = window.frame
-        let content = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
-        f.origin.y += f.height - content.height
-        f.size = content.size
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.18
-            window.animator().setFrame(f, display: true)
-        }
-    }
-
     // MARK: Files in
 
     @objc func choose() {
-        guard page != .working else { return }
+        guard phase != .working else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
@@ -130,146 +84,247 @@ final class AppWindow: NSObject, NSWindowDelegate {
     }
 
     private func accepts(_ files: [URL]) -> Bool {
-        page != .working && ConvertDialog.problem(files) == nil
+        phase != .working && ConvertDialog.problem(files) == nil
     }
 
-    /// New selection: options for it, or a short hint if the files can't be converted together
+    /// New selection: the options for it, or the reason why the files can't be converted together
     func open(_ dropped: [URL]) {
-        guard page != .working, !dropped.isEmpty else { return }
+        guard phase != .working, !dropped.isEmpty else { return }
         var files: [URL] = []
         for f in dropped where !files.contains(f) { files.append(f) }
         // more files while the options are showing: added to the selection if they fit together
-        if page == .options, let d = dialog {
-            let new = files.filter { !d.files.contains($0) }
+        if phase == .ready, let old = choices?.files {
+            let new = files.filter { !old.contains($0) }
             if new.isEmpty { front(); return }
-            if ConvertDialog.problem(d.files + new) == nil { files = d.files + new }
+            if ConvertDialog.problem(old + new) == nil { files = old + new }
         }
-        if ConvertDialog.problem(files) != nil {
-            if page != .empty { reset() }
+        guard let new = Choices(files: files) else {
+            if phase != .start { reset() }
             flashRefused(files)
             front()
             return
         }
-        dialog?.discard()
-        var made: ConvertDialog?
-        guard let d = ConvertDialog(files: files, in: window, done: { [weak self] action in
-            guard let self, self.dialog === made else { return }
-            if let action {
-                self.onConvert(Job(action: action, files: files, inWindow: true, outputDir: made?.outputDir))
-            } else {
-                self.reset()
-            }
-        }) else { return }
-        made = d
-        dialog = d
-        d.onResize = { [weak self] in self?.refit() }
-        d.prepare()
-        go(to: d.view, .options)
+        choices = new
+        showReady()
         front()
-        d.focus()
     }
 
-    func reset() {
-        dialog?.discard()
-        dialog = nil
-        progressPage = nil
-        go(to: emptyView, .empty)
+    /// Something is dragged over the window: the start shows the name of the file(s)
+    private func hovering(_ files: [URL]) {
+        guard phase == .start, let start = stage.current as? StartStep else { return }
+        start.show(.over(files.count == 1 ? files[0].lastPathComponent : L("\(files.count) Dateien", "\(files.count) files")))
     }
 
-    private func flashRefused(_ files: [URL]) {
-        guard page == .empty, let problem = ConvertDialog.problem(files) else { return }
-        emptyModel.refused = problem.title
-        NSAccessibility.post(element: window, notification: .announcementRequested,
-                             userInfo: [.announcement: problem.title, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    /// The drag left the window
+    private func leaving() {
+        guard phase == .start, let start = stage.current as? StartStep else { return }
         refuseTimer?.invalidate()
-        refuseTimer = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: false) { [weak self] _ in self?.emptyModel.refused = nil }
+        start.show(.idle)
+    }
+
+    /// Files that don't go together (or are folders): the start says why, for a moment
+    private func flashRefused(_ files: [URL]) {
+        guard phase == .start, let start = stage.current as? StartStep else { return }
+        let reason = Self.reason(files)
+        start.show(.refused(reason))
+        NSAccessibility.post(element: window, notification: .announcementRequested,
+                             userInfo: [.announcement: reason, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+        refuseTimer?.invalidate()
+        refuseTimer = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: false) { [weak self] _ in
+            (self?.stage.current as? StartStep)?.show(.idle)
+        }
+    }
+
+    /// Short reason for files that can't be converted together
+    private static func reason(_ files: [URL]) -> String {
+        ConvertDialog.problem(files)?.title ?? L("Diese Dateien lassen sich nicht zusammen umwandeln", "These files can’t be converted together")
+    }
+
+    // MARK: Steps
+
+    private func present(_ step: StepView, animated: Bool = true) {
+        stage.show(step, animated: animated)
+    }
+
+    /// Back to "Drop files here"
+    private func reset() {
+        refuseTimer?.invalidate()
+        showStart()
+    }
+
+    private func showStart(animated: Bool = true) {
+        phase = .start
+        choices = nil
+        let start = StartStep()
+        start.onOpen = { [weak self] in self?.choose() }
+        present(start, animated: animated)
+    }
+
+    /// Options for the files in the window
+    private func showReady() {
+        guard let choices else { return reset() }
+        phase = .ready
+        let ready = ReadyStep(choices: choices)
+        ready.onConvert = { [weak self] in self?.convert() }
+        present(ready)
+    }
+
+    /// Starts the chosen conversion (also "Try again")
+    private func convert() {
+        guard let choices, phase == .ready || phase == .failed, choices.canConvert else { return }
+        let job = { [weak self] (dir: URL?) in
+            choices.remember()
+            self?.onConvert(Job(action: choices.action, files: choices.files, inWindow: true, outputDir: dir))
+        }
+        guard Settings.askWhere else { return job(nil) }
+        guard window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.directoryURL = choices.files[0].deletingLastPathComponent()
+        panel.prompt = L("Hier sichern", "Save Here")
+        panel.message = L("Wohin sollen die neuen Dateien?", "Where should the new files go?")
+        panel.beginSheetModal(for: window) { r in
+            guard r == .OK, let dir = panel.url else { return }
+            job(dir)
+        }
     }
 
     // MARK: Converting
 
-    /// Progress appears only if converting takes a moment, so quick jobs go straight to the result
-    func started(_ job: Job, title: String) {
-        page = .working
+    /// Job queued from this window. The converting step appears after a moment, so quick jobs go straight to the result.
+    func started(_ job: Job) {
+        phase = .working
+        stage.current?.freeze()
         lastProgress = nil
         let t = UUID()
         token = t
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-            guard let self, self.token == t, self.page == .working else { return }
-            let p = ProgressPage(files: job.files, title: title)
-            p.onStop = { [weak self] in self?.onStop() }
-            self.progressPage = p
-            if let (value, started) = self.lastProgress { p.update(value, started: started) }
-            self.go(to: p, .working)
+            guard let self, self.token == t, self.phase == .working, let choices = self.choices else { return }
+            let step = ConvertingStep(choices: choices)
+            step.onStop = { [weak self] in self?.onStop() }
+            if let (value, since) = self.lastProgress { step.update(value, started: since) }
+            self.present(step)
         }
     }
 
     func progress(_ value: Double?, started: Date) {
         lastProgress = (value, started)
-        progressPage?.update(value, started: started)
+        (stage.current as? ConvertingStep)?.update(value, started: started)
     }
 
-    /// Job ended: result page, or back to the options with the reason
+    /// Job ended: the result, the reason it failed, or back to the options after Stop
     func finished(_ job: Job, outputs: [URL], message: String?, isError: Bool, cancelled: Bool) {
         token = UUID()
-        progressPage = nil
+        if cancelled { return showReady() }
         let made = outputs.filter { FileManager.default.fileExists(atPath: $0.path) }
-        if cancelled || message != nil {
-            reopen(job.files)
-            if let message {
-                let a = NSAlert()
-                a.alertStyle = isError ? .warning : .informational
-                a.messageText = isError ? L("Umwandeln hat nicht geklappt", "Couldn’t convert") : L("Nichts zu tun", "Nothing to do")
-                a.informativeText = message
-                a.beginSheetModal(for: window)
+        if let message {
+            phase = .failed
+            let name = choices?.name ?? ""
+            let multi = choices?.multi ?? false
+            // the converter puts "sunset.jpg: " before the reason; for one file the title already names it
+            var reason = message
+            if !multi, let files = choices?.files, files.count == 1, reason.hasPrefix(files[0].lastPathComponent + ": ") {
+                reason = String(reason.dropFirst(files[0].lastPathComponent.count + 2))
+                reason = reason.prefix(1).uppercased() + reason.dropFirst()
             }
+            let failed = FailedStep(
+                files: choices?.files ?? job.files,
+                title: isError
+                    ? L("\(name) \(multi ? "konnten" : "konnte") nicht umgewandelt werden", "Couldn’t convert \(name)")
+                    : L("Nichts zu tun", "Nothing to do"),
+                reason: reason,
+                isError: isError)
+            failed.onOther = { [weak self] in self?.showReady() }
+            failed.onRetry = { [weak self] in self?.convert() }
+            present(failed)
+            front()
             return
         }
-        guard !made.isEmpty else { reset(); return }
-        let done = DonePage(outputs: made)
+        guard !made.isEmpty else { return reset() }
+        phase = .done
+        let done = DoneStep(outputs: made, originals: choices?.files.count ?? 1, folder: job.outputDir)
+        done.onAgain = { [weak self] in self?.reset() }
         done.onReveal = { NSWorkspace.shared.activateFileViewerSelecting(made) }
-        done.onDone = { [weak self] in self?.reset() }
-        go(to: done, .done)
+        present(done)
         front()
-    }
-
-    private func reopen(_ files: [URL]) {
-        page = .empty
-        open(files)
     }
 
     // MARK: Window
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if page == .working { onStop() }
+        if phase == .working { onStop() }
         return true
     }
 
     func windowWillClose(_ notification: Notification) {
-        dialog?.discard()
         onClose()
     }
 }
 
 // MARK: - Drop target
 
-/// Whole window accepts drops; while dragging, an accent outline like Finder's drop highlight
+/// The whole content takes drops. It shows one step at a time, the old one fades out while the new one fades in.
+/// While files are dragged over it, a 1 pt accent line goes around the drop area.
 final class Stage: NSView {
     var accepts: ([URL]) -> Bool = { _ in false }
+    var hovering: ([URL]) -> Void = { _ in }
+    var leaving: () -> Void = {}
     var refused: ([URL]) -> Void = { _ in }
     var dropped: ([URL]) -> Void = { _ in }
-    let highlight = Highlight()
+    /// Escape
+    var cancel: () -> Void = {}
+    private(set) var current: StepView?
+    private let highlight = Highlight()
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    init() {
+        super.init(frame: NSRect(origin: .zero, size: AppWindow.size))
         registerForDraggedTypes([.fileURL])
-        highlight.frame = bounds
-        highlight.autoresizingMask = [.width, .height]
+        highlight.translatesAutoresizingMaskIntoConstraints = false
         addSubview(highlight)
+        NSLayoutConstraint.activate([
+            highlight.topAnchor.constraint(equalTo: topAnchor),
+            highlight.leadingAnchor.constraint(equalTo: leadingAnchor),
+            highlight.trailingAnchor.constraint(equalTo: trailingAnchor),
+            highlight.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -AppWindow.barHeight),   // AppKit: negative lifts it
+        ])
     }
 
-    convenience init() { self.init(frame: NSRect(x: 0, y: 0, width: AppWindow.width, height: 190)) }
-
     required init?(coder: NSCoder) { fatalError() }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func cancelOperation(_ sender: Any?) { cancel() }
+
+    /// Shows `step`; with `animated`, it crossfades (0.16 s) with the step before it
+    func show(_ step: StepView, animated: Bool) {
+        let old = current
+        current = step
+        old?.retire()
+        step.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(step, positioned: .below, relativeTo: highlight)
+        NSLayoutConstraint.activate([
+            step.topAnchor.constraint(equalTo: topAnchor),
+            step.leadingAnchor.constraint(equalTo: leadingAnchor),
+            step.trailingAnchor.constraint(equalTo: trailingAnchor),
+            step.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        guard animated, let old else {
+            old?.removeFromSuperview()
+            step.alphaValue = 1
+            return
+        }
+        step.alphaValue = 0
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.16
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            old.animator().alphaValue = 0
+            step.animator().alphaValue = 1
+        }, completionHandler: {
+            old.removeFromSuperview()
+        })
+    }
 
     private func urls(_ info: NSDraggingInfo) -> [URL] {
         (info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
@@ -280,13 +335,17 @@ final class Stage: NSView {
         guard !files.isEmpty else { return [] }
         if accepts(files) {
             highlight.isOn = true
+            hovering(files)
             return .copy
         }
         refused(files)
         return []
     }
 
-    override func draggingExited(_ sender: NSDraggingInfo?) { highlight.isOn = false }
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        highlight.isOn = false
+        leaving()
+    }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { highlight.isOn }
 
@@ -300,125 +359,17 @@ final class Stage: NSView {
     }
 }
 
+/// 1 pt accent line around the drop area (inside its edges), shown while files are dragged over the window
 final class Highlight: NSView {
     var isOn = false { didSet { needsDisplay = true } }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
     override func draw(_ dirtyRect: NSRect) {
         guard isOn else { return }
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 5), xRadius: 10, yRadius: 10)
-        path.lineWidth = 3
         NSColor.controlAccentColor.setStroke()
+        let path = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
+        path.lineWidth = 1
         path.stroke()
     }
-}
-
-// MARK: - Pages
-
-final class DropModel: ObservableObject {
-    /// Why the dragged files can't be converted, shown instead of "Drop Files Here" for a moment
-    @Published var refused: String?
-}
-
-private struct EmptyState: View {
-    @ObservedObject var model: DropModel
-    let choose: () -> Void
-    var body: some View {
-        VStack(spacing: 0) {
-            Image(systemName: model.refused != nil ? "nosign" : "arrow.down.document")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.tertiary)
-                .frame(height: 36)
-            Text(model.refused ?? L("Dateien hier ablegen", "Drop Files Here"))
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-                .padding(.top, 10)
-            Button(L("Öffnen …", "Open…"), action: choose)
-                .padding(.top, 14)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// Same layout as the options: file at the top, then the bar, "Stop" at the bottom right
-final class ProgressPage: NSStackView {
-    var onStop: () -> Void = {}
-    private let header: FileHeader
-    private let bar = NSProgressIndicator()
-
-    init(files: [URL], title: String) {
-        header = FileHeader(files: files, title: title, subtitle: L("Bitte warten …", "Please wait…"))
-        super.init(frame: .zero)
-        bar.style = .bar
-        bar.minValue = 0
-        bar.maxValue = 1
-        bar.isIndeterminate = true
-        bar.startAnimation(nil)
-
-        let stop = NSButton(title: L("Stoppen", "Stop"), target: self, action: #selector(stopPressed))
-        stop.keyEquivalent = "\u{1b}"
-        stop.widthAnchor.constraint(greaterThanOrEqualToConstant: 92).isActive = true
-        let buttons = NSStackView()
-        buttons.addView(stop, in: .trailing)
-
-        setViews([header, bar, buttons], in: .top)
-        orientation = .vertical
-        alignment = .leading
-        spacing = 18
-        edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        widthAnchor.constraint(equalToConstant: AppWindow.width).isActive = true
-        bar.widthAnchor.constraint(equalTo: widthAnchor, constant: -40).isActive = true
-        buttons.widthAnchor.constraint(equalTo: widthAnchor, constant: -40).isActive = true
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    func update(_ value: Double?, started: Date) {
-        if let value {
-            if bar.isIndeterminate { bar.stopAnimation(nil); bar.isIndeterminate = false }
-            bar.doubleValue = value
-        }
-        header.subtitle = ProgressPanel.detail(progress: value, started: started)
-    }
-
-    @objc private func stopPressed() { onStop() }
-}
-
-/// Result: preview of the new file, "Done" with its size, "Show in Finder" and "Done"
-final class DonePage: NSStackView {
-    var onReveal: () -> Void = {}
-    var onDone: () -> Void = {}
-
-    init(outputs: [URL]) {
-        let bytes = outputs.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-        let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-        let header = FileHeader(files: outputs,
-                                title: outputs.count == 1 ? outputs[0].lastPathComponent : L("\(outputs.count) Dateien", "\(outputs.count) Files"),
-                                subtitle: L("Fertig", "Done") + " – " + size)
-        super.init(frame: .zero)
-
-        let reveal = NSButton(title: L("Im Finder zeigen", "Show in Finder"), target: self, action: #selector(revealPressed))
-        let done = NSButton(title: L("Fertig", "Done"), target: self, action: #selector(donePressed))
-        done.keyEquivalent = "\r"
-        reveal.widthAnchor.constraint(greaterThanOrEqualToConstant: 92).isActive = true
-        done.widthAnchor.constraint(greaterThanOrEqualToConstant: 92).isActive = true
-        let buttons = NSStackView()
-        buttons.addView(reveal, in: .trailing)
-        buttons.addView(done, in: .trailing)
-        buttons.spacing = 12
-
-        setViews([header, buttons], in: .top)
-        orientation = .vertical
-        alignment = .leading
-        spacing = 22
-        edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
-        widthAnchor.constraint(equalToConstant: AppWindow.width).isActive = true
-        buttons.widthAnchor.constraint(equalTo: widthAnchor, constant: -40).isActive = true
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    @objc private func revealPressed() { onReveal() }
-    @objc private func donePressed() { onDone() }
 }

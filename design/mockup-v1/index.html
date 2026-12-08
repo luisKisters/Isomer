@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isomer v1 mockup</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #08080a; color: #d8d8dc; font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; padding: 0; }
+input { font: inherit; color: inherit; background: none; border: 0; outline: 0; }
+#root { display: flex; height: 100%; }
+#stage { flex: 1; position: relative; overflow: hidden; }
+.shot #picker { display: none; }
+
+/* ---------- picker (outside the app) ---------- */
+#picker { width: 380px; flex: none; border-left: 1px solid #222; background: #111113; overflow-y: auto; padding: 18px 18px 84px; }
+#picker h1 { font-size: 15px; font-weight: 650; color: #f2f2f4; margin: 0; }
+#picker h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: #6c6c74; font-weight: 600; margin: 22px 0 8px; }
+#picker .pk-g { font-size: 12px; color: #f2f2f4; font-weight: 600; margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid #222226; }
+#picker .lede { color: #8a8a92; font-size: 12px; margin: 4px 0 14px; }
+.pk-btn { padding: 5px 9px; border-radius: 7px; background: #1b1b1f; color: #b4b4bb; font-size: 12px; border: 1px solid #26262b; }
+.pk-btn:hover { background: #222227; color: #eee; }
+.pk-btn.on { background: #ececf0; color: #111; border-color: #ececf0; }
+.pk-scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pk-notes { padding: 10px 12px; border-radius: 9px; background: #17171a; border: 1px solid #222226; color: #a6a6ae; font-size: 12px; }
+.pk-notes ul { margin: 0; padding-left: 15px; }
+.pk-ba { display: flex; gap: 4px; align-items: center; margin-bottom: 10px; }
+.pk-ba span { color: #6c6c74; font-size: 11px; margin-left: 4px; }
+.pk-tog { display: flex; gap: 8px; align-items: center; color: #a6a6ae; font-size: 12px; margin-top: 6px; }
+.pk-tog i { width: 24px; height: 14px; border-radius: 7px; background: #2a2a30; position: relative; flex: none; }
+.pk-tog i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #8a8a92; transition: transform .15s; }
+.pk-tog.on i { background: #ececf0; } .pk-tog.on i::after { transform: translateX(10px); background: #111; }
+.pk-audit { margin-top: 8px; color: #8a8a92; font-size: 11.5px; }
+.pk-audit b { color: #eee; }
+.pk-dec { margin-bottom: 14px; }
+.pk-dec > b { color: #f2f2f4; font-size: 12.5px; }
+.pk-dec p { color: #8a8a92; font-size: 12px; margin: 3px 0 6px; }
+.pk-new { color: #a6a6ae; font-size: 12px; margin: 3px 0 6px; }
+.pk-new q { color: #e6e6ea; }
+.pk-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 7px; color: #b4b4bb; font-size: 12px; }
+.pk-opt:hover { background: #1b1b1f; color: #eee; }
+.pk-opt.on { color: #f4f4f6; background: #1d1d22; }
+.pk-opt .r { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #4a4a52; flex: none; }
+.pk-opt.on .r { border-color: #f4f4f6; background: radial-gradient(#f4f4f6 0 2.5px, transparent 3px); }
+.pk-opt .end { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pk-opt .rec, .pk-opt .lk { font-size: 10.5px; color: #6c6c74; }
+.pk-opt .hq { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #3a3a42; color: #8a8a92; font-size: 10px; display: inline-grid; place-items: center; position: relative; }
+.pk-opt .hq:hover::after { content: attr(data-help); position: absolute; right: -4px; top: 22px; width: 270px; padding: 8px 10px; border-radius: 8px; background: #26262c; border: 1px solid #3a3a42; color: #e6e6ea; font-size: 11.5px; line-height: 1.45; white-space: normal; z-index: 10; }
+.pk-lock { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 3px 0; color: #8a8a92; }
+.pk-lock b { font-weight: 500; color: #c4c4cb; }
+.pk-foot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 22px; }
+.agt-host { right: 396px !important; bottom: 16px !important; }
+#picker .read { color: #a6a6ae; font-size: 12px; margin: -6px 0 14px; padding-left: 10px; border-left: 2px solid #2a2a30; }
+#picks { margin-top: 10px; width: 100%; height: 150px; background: #141417; color: #bdbdc4; border: 1px solid #25252a; border-radius: 8px; padding: 8px; font: 11px/1.45 ui-monospace, Menlo, monospace; resize: vertical; }
+
+/* ---------- preview: crossfade, short glow, alignment guides ---------- */
+.ghost { pointer-events: none; z-index: 140; transition: opacity 140ms ease; }
+.ghost .enter, .ghost .leave, .ghost .menu { animation: none !important; }
+.pvhl { animation: pvpulse 900ms ease-out forwards; }
+@keyframes pvpulse { 0% { box-shadow: 0 0 0 0 rgba(90,160,255,.9), 0 0 0 1.5px rgba(90,160,255,.9); } 60% { box-shadow: 0 0 0 8px rgba(90,160,255,0), 0 0 0 1.5px rgba(90,160,255,.9); } 100% { box-shadow: 0 0 0 8px rgba(90,160,255,0), 0 0 0 1.5px transparent; } }
+#guides { position: absolute; inset: 0; pointer-events: none; z-index: 150; }
+#guides .gv { position: absolute; width: 0; border-left: 1px solid rgba(64, 214, 120, .55); }
+#guides .gv.r { border-left-color: rgba(90, 160, 255, .55); }
+#guides .gv span { position: absolute; top: 2px; left: 2px; font: 9px ui-monospace, Menlo, monospace; color: rgba(64, 214, 120, .95); background: rgba(0,0,0,.6); padding: 0 2px; }
+#guides .bx { position: absolute; outline: 1px solid rgba(255, 70, 90, .95); background: rgba(255, 70, 90, .12); }
+#guides .bx span { position: absolute; top: -12px; left: 0; font: 9px ui-monospace, Menlo, monospace; color: #fff; background: rgba(220, 40, 60, .9); padding: 0 3px; white-space: nowrap; }
+#guides .ol { position: absolute; outline: 1px dashed rgba(255, 255, 255, .14); }
+#guides .legend { position: absolute; left: 12px; bottom: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(10,10,12,.88); border: 1px solid rgba(255,255,255,.12); font: 11px/1.5 -apple-system, system-ui; color: #ddd; }
+
+/* ================= the app ================= */
+@font-face { font-family: "Geist"; src: url("fonts/geist-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist"; src: url("fonts/geist-latin-ext.woff2") format("woff2"); font-weight: 400 600; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@property --mk { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+/* Colour, radius, type and motion tokens are set on .desk by applyTokens() from the tables in the script.
+   Here: the role variables that the options switch. */
+.desk { --ease: cubic-bezier(.22,.61,.36,1); --plate-bg: transparent; --plate-bd: var(--hair); --ctl-bg: var(--raised); --ctl-bd: var(--hairS); --ctl-hover: var(--raised-hover); --fillc: var(--surface); --gridc: var(--hair); --dotc: var(--hairS); }
+.desk.plate-fill { --plate-bg: var(--surface); --plate-bd: transparent; --fillc: var(--selected); --gridc: var(--hairS); --dotc: var(--fg4); }
+.desk.plate-both { --plate-bg: var(--surface); --plate-bd: var(--hair); --fillc: var(--selected); --gridc: var(--hairS); --dotc: var(--fg4); }
+.desk.edge-none { --ctl-bd: transparent; }
+.desk.light.edge-none { --ctl-bg: var(--surface); --ctl-hover: var(--selected); }
+.desk.edge-line { --ctl-bg: transparent; --ctl-bd: var(--hairS); --ctl-hover: var(--hover); }
+
+.desk { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; color: var(--fg1); font: var(--fs2)/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* desktop around the window (OS, not counted) */
+.dt { position: absolute; inset: 0; background: radial-gradient(130% 100% at 50% 0%, var(--desk-b), var(--desk-a)); }
+.dfiles { position: absolute; left: 20px; top: 20px; display: flex; flex-direction: column; gap: 6px; }
+.dfile { width: 104px; padding: 6px 4px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: grab; font: 11px/1.25 -apple-system, system-ui, sans-serif; color: var(--desk-fg); text-align: center; }
+.dfile:hover { background: rgba(127,127,127,.16); }
+.di { height: 40px; display: grid; place-items: center; }
+.dth { border: 2px solid #fff; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.35); background: #fff; }
+.dth svg { display: block; width: 100%; height: 100%; }
+.dstack { position: relative; width: 52px; height: 40px; } .dstack > * { position: absolute; }
+.dstack > :nth-child(1) { left: 0; top: 0; } .dstack > :nth-child(2) { left: 6px; top: 4px; } .dstack > :nth-child(3) { left: 12px; top: 8px; }
+.ddoc { width: 30px; height: 38px; background: #fff; border-radius: 2px; clip-path: polygon(0 0, 70% 0, 100% 22%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; font: 600 7px -apple-system, system-ui; color: #6a6a70; }
+.dfold { width: 46px; height: 34px; border-radius: 4px; background: #86A9D6; position: relative; margin-top: 6px; } .dfold::before { content: ""; position: absolute; left: 0; top: -5px; width: 18px; height: 8px; border-radius: 3px 3px 0 0; background: #86A9D6; }
+.dhint { position: absolute; left: 24px; bottom: 18px; font: 11px -apple-system, system-ui; color: var(--desk-fg); opacity: .65; }
+
+/* the window */
+.win { position: absolute; background: var(--bg); border-radius: 16px; box-shadow: 0 0 0 1px var(--win-edge), 0 30px 80px var(--shadow), 0 8px 24px var(--shadow); font: var(--fs2)/1.45 var(--font); color: var(--fg1); }
+.win.mini { position: relative; }
+.tb { position: absolute; left: 0; right: 0; top: 0; height: 32px; display: flex; align-items: center; justify-content: center; }
+.tl { position: absolute; left: 13px; top: 10px; display: flex; gap: 8px; }
+.tl i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; } .tl i:nth-child(2) { background: #FEBC2E; } .tl i:nth-child(3) { background: #28C840; }
+.ttl { font-size: var(--fs2); font-weight: 500; color: var(--fg3); max-width: 56%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stp { display: flex; align-items: center; gap: 6px; }
+.ttl + .stp { position: absolute; right: 14px; top: 0; height: 32px; }
+.stp i { display: block; transition: background-color var(--dur) var(--ease); }
+.stp.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--fg4); } .stp.dots i.done { background: var(--fg3); } .stp.dots i.on { background: var(--fg1); }
+.stp.words { font-size: var(--fs3); font-weight: 500; color: var(--fg3); gap: 5px; } .stp.words .on { color: var(--fg1); } .stp.words .sep { color: var(--fg4); }
+.stp.bar { gap: 4px; } .stp.bar i { width: 24px; height: 2px; border-radius: 1px; background: var(--fg4); } .stp.bar i.on, .stp.bar i.done { background: var(--fg1); }
+.body { position: absolute; left: 0; right: 0; top: 32px; bottom: 0; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.lay-bleed .body { padding: 0; gap: 0; }
+
+/* the plate: one object that carries every step */
+.plate { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--r3); background-color: var(--plate-bg); border: 1px solid var(--plate-bd); --mk: var(--fg4); transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), --mk var(--dur) var(--ease); }
+.plate[data-a] { cursor: pointer; }
+.pc { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 16px; max-width: 100%; min-width: 0; }
+.nms { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 100%; min-width: 0; }
+.nm { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.t1 { font-size: var(--fs1); font-weight: 500; line-height: 1.4; color: var(--fg1); transition: color var(--dur) var(--ease); }
+.t2 { font-size: var(--fs2); color: var(--fg2); }
+.t3 { font-size: var(--fs2); color: var(--fg3); transition: color var(--dur) var(--ease); }
+.t4 { font-size: var(--fs3); color: var(--fg3); }
+.dim { color: var(--fg3); }
+.glyph { width: 40px; height: 40px; color: var(--fg3); transition: color var(--dur) var(--ease); }
+.glyph svg { display: block; width: 100%; height: 100%; }
+.drop:hover .glyph { color: var(--fg2); }
+
+/* text that swaps without a re-render: idle / a file over / refused */
+.sw { display: grid; max-width: 100%; }
+.sw > * { grid-area: 1 / 1; transition: opacity var(--dur) var(--ease); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw > .s-over, .sw > .s-no { opacity: 0; }
+.over .sw > .s-idle { opacity: 0; } .over .sw > .s-over { opacity: 1; }
+.no .sw > .s-idle { opacity: 0; } .no .sw > .s-no { opacity: 1; }
+.over .row .sw > .s-idle { opacity: 1; }
+.desk:not(.ref-toast) .no .row .sw > .s-idle { opacity: 1; } .desk:not(.ref-toast) .no .row .sw > .s-no { opacity: 0; }
+.ref-toast .no .plate .sw > .s-idle { opacity: 1; } .ref-toast .no .plate .sw > .s-no { opacity: 0; }
+.ref-toast .no .row .ctx { color: var(--fg1); }
+
+/* a file over the window */
+.over .drop .glyph { color: var(--fg1); }
+.dov-line .over .drop { border-color: var(--fg1); --mk: var(--fg1); }
+.dov-invert .over .drop { background-color: var(--ink); border-color: var(--ink); background-image: none; --fg1: var(--bg0); --fg2: var(--bg0); --fg3: var(--bg0); --mk: var(--bg0); }
+.dov-lift .over .drop { background-color: var(--raised); border-color: var(--hairS); --mk: var(--fg2); }
+.ref-outline .no .drop { border-style: dashed; border-color: var(--fg3); }
+.ref-swap .no .drop .glyph, .ref-outline .no .drop .glyph { color: var(--fg4); }
+
+/* repeating pattern on every plate */
+.motif-brackets .plate { border-color: transparent; }
+.motif-brackets .mo::after, .motif-pixel .mo::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.motif-brackets .mo::after { --L: 14px; background:
+  linear-gradient(var(--mk), var(--mk)) left top / var(--L) 1px no-repeat, linear-gradient(var(--mk), var(--mk)) left top / 1px var(--L) no-repeat,
+  linear-gradient(var(--mk), var(--mk)) right top / var(--L) 1px no-repeat, linear-gradient(var(--mk), var(--mk)) right top / 1px var(--L) no-repeat,
+  linear-gradient(var(--mk), var(--mk)) left bottom / var(--L) 1px no-repeat, linear-gradient(var(--mk), var(--mk)) left bottom / 1px var(--L) no-repeat,
+  linear-gradient(var(--mk), var(--mk)) right bottom / var(--L) 1px no-repeat, linear-gradient(var(--mk), var(--mk)) right bottom / 1px var(--L) no-repeat; }
+.motif-pixel .mo::after { background:
+  linear-gradient(var(--mk), var(--mk)) left 6px top 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) left 11px top 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) left 6px top 11px / 4px 4px no-repeat,
+  linear-gradient(var(--mk), var(--mk)) right 6px top 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) right 11px top 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) right 6px top 11px / 4px 4px no-repeat,
+  linear-gradient(var(--mk), var(--mk)) left 6px bottom 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) left 11px bottom 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) left 6px bottom 11px / 4px 4px no-repeat,
+  linear-gradient(var(--mk), var(--mk)) right 6px bottom 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) right 11px bottom 6px / 4px 4px no-repeat, linear-gradient(var(--mk), var(--mk)) right 6px bottom 11px / 4px 4px no-repeat; }
+.motif-grid .plate { background-image: linear-gradient(var(--gridc) 1px, transparent 1px), linear-gradient(90deg, var(--gridc) 1px, transparent 1px); background-size: 16px 16px; background-position: -1px -1px; }
+.motif-dots .plate { background-image: radial-gradient(circle at 1px 1px, var(--dotc) 1px, transparent 1.5px); background-size: 16px 16px; background-position: 7px 7px; }
+.lay-bleed .mo::after { inset: 12px; }
+.desk { --plate-solid: var(--bg); } .desk.plate-fill, .desk.plate-both { --plate-solid: var(--surface); }
+.motif-grid .plate:not(.prog) .pc, .motif-dots .plate:not(.prog) .pc { background: var(--plate-solid); border-radius: var(--r3); }
+.dov-invert .over .drop .pc { background: transparent; } .dov-lift .over .drop .pc { background: var(--raised); transition: background-color var(--dur) var(--ease); }
+
+/* layouts */
+.split { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 4px; }
+.split .plate { flex: 1 1 0; }
+.split .arr { flex: none; width: 20px; display: grid; place-items: center; color: var(--fg4); }
+.st-converting .split .arr, .st-done .split .arr { color: var(--fg2); }
+.ph { width: 88px; height: 66px; border: 1px dashed var(--hairS); border-radius: var(--r2); }
+.lay-bleed .plate { border-radius: 0; border-color: transparent; }
+.dov-line.lay-bleed .over .drop { border-color: var(--fg1); }
+.lay-bleed .row { height: 56px; padding: 0 16px; }
+.rowline-line.lay-bleed .row { border-top: 1px solid var(--hair); }
+.rowline-band.lay-bleed .row { background: var(--surface); }
+.rowline-band.plate-fill.lay-bleed .row, .rowline-band.plate-both.lay-bleed .row { background: var(--bg); }
+.sent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; max-width: 100%; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: var(--h); padding: 0 10px; border-radius: var(--r2); background: var(--ctl-bg); border: 1px solid var(--ctl-bd); color: var(--fg1); font-size: inherit; font-weight: 500; max-width: 220px; min-width: 0; }
+.pill > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+button.pill:hover { background: var(--ctl-hover); }
+.pill svg { color: var(--fg3); flex: none; }
+
+/* the row under the plate: context left, the step's action right */
+.row { display: flex; align-items: center; gap: 8px; height: var(--h); flex: none; position: relative; }
+.row .ctx { flex: 1; min-width: 0; color: var(--fg3); font-size: var(--fs2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: color var(--dur) var(--ease); }
+.row .ctx.msg { color: var(--fg1); }
+
+/* controls */
+.btn { height: var(--h); padding: 0 12px; border-radius: var(--r2); background: var(--ctl-bg); color: var(--fg1); border: 1px solid var(--ctl-bd); font-size: var(--fs2); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease); }
+.btn:hover { background: var(--ctl-hover); }
+.btn svg { color: var(--fg3); flex: none; }
+.btn.quiet { background: transparent; border-color: transparent; color: var(--fg2); } .btn.quiet:hover { background: var(--hover); color: var(--fg1); }
+.btn.pri { background: var(--acc); color: var(--on-acc); border-color: var(--acc); } .btn.pri:hover { background: color-mix(in srgb, var(--acc) 86%, var(--bg)); }
+.btn.pri svg { color: var(--on-acc); }
+.pri-outline .btn.pri { background: transparent; color: var(--fg1); border-color: var(--fg1); } .pri-outline .btn.pri:hover { background: var(--hover); } .pri-outline .btn.pri svg { color: var(--fg1); }
+.btn .ar { display: none; }
+.pri-arrow .btn.pri.cv { width: var(--h); padding: 0; justify-content: center; border-radius: 50%; } .rad-square.pri-arrow .btn.pri.cv { border-radius: var(--r2); }
+.pri-arrow .btn.pri.cv .lbl, .pri-arrow .btn.pri.cv .cap { display: none; } .pri-arrow .btn.pri.cv .ar { display: block; }
+.cap { height: 16px; min-width: 16px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--cap); background: var(--raised); font-size: var(--fs3); font-weight: 400; color: var(--fg3); display: inline-grid; place-items: center; line-height: 1; }
+.cap.k { display: none; } .pri-keycap .btn.pri.cv .cap.k { display: inline-grid; margin-right: -4px; }
+.btn.pri .cap { background: transparent; border-color: color-mix(in srgb, var(--bg) 30%, transparent); color: color-mix(in srgb, var(--bg) 62%, var(--fg1)); }
+.anchor { position: relative; display: inline-flex; flex: none; }
+.mb { min-width: 104px; justify-content: space-between; }
+.seg { display: inline-flex; height: var(--h); padding: 2px; gap: 2px; border-radius: var(--r2); background: var(--surface); flex: none; }
+.plate-fill .plate .seg, .plate-both .plate .seg { background: var(--selected); }
+.sg { height: calc(var(--h) - 4px); padding: 0 10px; border-radius: max(0px, calc(var(--r2) - 2px)); font-size: var(--fs2); font-weight: 500; color: var(--fg2); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transition: background-color 120ms var(--ease), color 120ms var(--ease); }
+.sg:hover { color: var(--fg1); } .sg.on { background: var(--fg1); color: var(--bg); }
+.seg.sm { height: 26px; } .seg.sm .sg { height: 22px; padding: 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 320px; max-width: 100%; }
+.tile { height: var(--h); padding: 0 6px; border-radius: var(--r2); background: var(--ctl-bg); border: 1px solid var(--ctl-bd); font-size: var(--fs2); font-weight: 500; color: var(--fg2); display: grid; place-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color 120ms var(--ease), color 120ms var(--ease); }
+.tile:hover { color: var(--fg1); background: var(--ctl-hover); } .tile.on { background: var(--fg1); color: var(--bg); border-color: var(--fg1); }
+.tile.sm { height: 26px; }
+.field { height: var(--h); width: 168px; padding: 0 10px; border-radius: var(--r2); background: var(--ctl-bg); border: 1px solid var(--ctl-bd); color: var(--fg1); font-size: var(--fs2); }
+.field::placeholder { color: var(--fg3); }
+.field:focus { outline: 2px solid var(--focus); outline-offset: -1px; }
+.field.pages { width: 220px; text-align: center; }
+
+/* menus and the options popover */
+.menu { position: absolute; z-index: 30; min-width: 200px; padding: 4px; background: var(--pop); border: 1px solid var(--hairS); border-radius: var(--r3); box-shadow: 0 16px 40px var(--shadow); max-height: calc(var(--winH) - 96px); overflow: auto; text-align: left; }
+.menu.fresh { animation: pop 140ms var(--ease) both; }
+.motion-instant .menu.fresh { animation: none; }
+@keyframes pop { from { opacity: 0; transform: scale(.98); } }
+.menu.up { bottom: calc(100% + 6px); left: 0; transform-origin: bottom left; }
+.menu.down { top: calc(100% + 6px); left: 0; transform-origin: top left; }
+.menu.mid { left: 50%; margin-left: -120px; width: 240px; transform-origin: top center; }
+.menu.wide { min-width: 280px; }
+.mi { display: flex; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 10px 0 8px; border-radius: var(--r1); font-size: var(--fs2); color: var(--fg1); white-space: nowrap; }
+.mi:hover { background: var(--pop-hover); }
+.mi .ck { width: 14px; height: 14px; flex: none; visibility: hidden; } .mi.on .ck { visibility: visible; }
+.mi .hint { margin-left: auto; color: var(--fg3); font-size: var(--fs3); padding-left: 16px; }
+.ml { height: 24px; display: flex; align-items: center; padding: 0 10px 0 30px; color: var(--fg3); font-size: var(--fs3); font-weight: 500; }
+.menu.gridm .ml { padding-left: 8px; }
+.msep { height: 1px; background: var(--hair); margin: 4px 6px; }
+.mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 4px 4px; }
+.menu.opts { width: 268px; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.menu .og { padding: 4px 8px 0; } .menu.opts .og { padding: 0; }
+.ol { margin-bottom: 6px; }
+.ogt { display: flex; flex-direction: column; gap: 2px; }
+.menu .ogt { padding: 0 8px 4px; } .menu.opts .ogt { padding: 0; }
+.tog-chip .ogt { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.inl { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; max-width: 100%; }
+.inl .og { display: flex; align-items: center; gap: 8px; } .inl .ol { margin: 0; }
+.inl .ogt { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.inl .tg { width: auto; }
+
+/* on / off */
+.tg { display: flex; align-items: center; gap: 10px; width: 100%; height: 26px; font-size: var(--fs2); color: var(--fg1); text-align: left; white-space: nowrap; }
+.tg .tl-l { overflow: hidden; text-overflow: ellipsis; }
+.sw-i { width: 26px; height: 16px; border-radius: 8px; background: var(--selected); position: relative; flex: none; margin-left: auto; transition: background-color 120ms var(--ease); }
+.sw-i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--fg2); transition: transform 120ms var(--ease), background-color 120ms var(--ease); }
+.tg.on .sw-i { background: var(--fg1); } .tg.on .sw-i::after { transform: translateX(10px); background: var(--bg); }
+.rad-square .sw-i, .rad-square .sw-i::after { border-radius: 2px; }
+.cb-i { width: 14px; height: 14px; border-radius: min(4px, var(--r1)); border: 1px solid var(--fg4); flex: none; display: grid; place-items: center; color: transparent; transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
+.cb-i svg { width: 10px; height: 10px; }
+.tg.on .cb-i { background: var(--fg1); border-color: var(--fg1); color: var(--bg); }
+.tg.tg-chip { width: auto; padding: 0 10px; border-radius: var(--r2); border: 1px solid var(--hairS); color: var(--fg2); transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease); }
+.tg.tg-chip:hover { color: var(--fg1); } .tg.tg-chip.on { background: var(--fg1); color: var(--bg); border-color: var(--fg1); }
+
+/* the file */
+.pvw, .gl, .ext { position: relative; flex: none; }
+.pv { position: relative; border-radius: var(--r2); overflow: hidden; background: var(--surface); }
+.pv svg { display: block; width: 100%; height: 100%; }
+.pv::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127,127,127,.2); }
+.pv.grey svg { filter: grayscale(1) contrast(1.05); }
+.pv .dur { position: absolute; right: 4px; bottom: 4px; font-size: var(--fs3); line-height: 16px; padding: 0 4px; border-radius: 4px; background: rgba(0,0,0,.62); color: #fff; }
+.gl { color: var(--fg2); } .gl svg { display: block; width: 100%; height: 100%; }
+.ext { font-weight: 500; letter-spacing: -.02em; line-height: 1; color: var(--fg1); }
+.badge { position: absolute; top: -7px; right: -7px; z-index: 2; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--fg1); color: var(--bg); font-size: var(--fs3); font-weight: 500; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+.plate-fill .badge, .plate-both .badge { box-shadow: 0 0 0 2px var(--surface); }
+.badge svg { width: 12px; height: 12px; }
+.fan { position: relative; flex: none; } .fan .fi { position: absolute; } .fan .pv { box-shadow: 0 0 0 1.5px var(--bg); }
+.plate-fill .fan .pv, .plate-both .fan .pv { box-shadow: 0 0 0 1.5px var(--surface); }
+.mgr { display: flex; gap: 6px; }
+.mls { display: flex; flex-direction: column; width: 260px; max-width: 100%; }
+.mlr { display: flex; align-items: center; gap: 8px; height: 26px; border-bottom: 1px solid var(--hair); font-size: var(--fs2); }
+.mlr:last-child { border-bottom: 0; } .mlr .nm { flex: 1; text-align: left; }
+.mlr .pv { border-radius: 3px; }
+
+/* converting */
+.plate.prog { overflow: hidden; }
+.prog-fill .plate.prog::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 1%); background: var(--fillc); }
+.pbar { width: 200px; max-width: 80%; height: 2px; border-radius: 1px; background: var(--hairS); overflow: hidden; flex: none; }
+.pbar i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); background: var(--fg1); }
+.ringw { position: relative; width: 64px; height: 64px; flex: none; }
+.ringw svg { display: block; }
+.ringw .bgc { fill: none; stroke: var(--hairS); stroke-width: 2; }
+.ringw .fgc { fill: none; stroke: var(--fg1); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 175.93; stroke-dashoffset: calc(175.93px * (1 - var(--p, 0) / 100)); }
+.ringw .t3 { position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg1); }
+.bignum { font-size: 44px; font-weight: 500; line-height: 1; letter-spacing: -.02em; color: var(--fg1); }
+.bignum small { font-size: var(--fs1); color: var(--fg3); margin-left: 2px; letter-spacing: 0; }
+.pxs { display: grid; grid-template-columns: repeat(20, 6px); gap: 3px; flex: none; }
+.pxs i { display: block; height: 6px; background: var(--hairS); border-radius: min(var(--r1), 1.5px); transition: background-color 120ms var(--ease); }
+.pxs i.on { background: var(--fg1); }
+
+/* done and errors */
+.okc { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hairS); display: grid; place-items: center; color: var(--fg1); flex: none; }
+.rad-square .okc { border-radius: var(--r3); }
+.okc svg { width: 20px; height: 20px; }
+.pair { display: flex; align-items: center; gap: 12px; }
+.pair > svg { color: var(--fg3); flex: none; }
+.erri { width: 32px; height: 32px; color: var(--fg2); } .erri svg { width: 100%; height: 100%; }
+
+/* step changes: the old content fades out where it was, the new one fades in */
+.enter { animation: kin var(--dur) var(--ease) both; }
+.leave { animation: kout calc(var(--dur) * .75) var(--ease) both; pointer-events: none; z-index: 3; }
+@keyframes kin { from { opacity: 0; } } @keyframes kout { to { opacity: 0; } }
+.motion-rise .enter { animation-name: kin-rise; } .motion-rise .leave { animation-name: kout-rise; }
+@keyframes kin-rise { from { opacity: 0; transform: translateY(6px); } } @keyframes kout-rise { to { opacity: 0; transform: translateY(-6px); } }
+.motion-scale .enter { animation-name: kin-scale; } .motion-scale .leave { animation-name: kout-scale; }
+@keyframes kin-scale { from { opacity: 0; transform: scale(.97); } } @keyframes kout-scale { to { opacity: 0; transform: scale(1.02); } }
+
+/* screen map */
+.map { position: absolute; inset: 0; padding: 28px 48px; }
+.mhead { font: 12px/1.5 -apple-system, system-ui; color: var(--desk-fg); opacity: .8; margin-bottom: 18px; text-align: center; }
+.mhead b { font-weight: 600; opacity: 1; }
+.mgrid2 { display: grid; gap: 24px 32px; justify-content: center; }
+.mcell { display: block; cursor: pointer; }
+.mlab { font: 12px/1.3 -apple-system, system-ui; color: var(--desk-fg); margin-bottom: 8px; text-align: left; opacity: .85; }
+.mlab b { font-weight: 600; margin-right: 4px; }
+.mbox { position: relative; border-radius: 9px; transition: box-shadow 120ms; }
+.mcell:hover .mbox { box-shadow: 0 0 0 2px var(--desk-fg); }
+.mwin { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+
+/* design system sheet */
+.sheet { position: absolute; width: 1080px; padding: 28px; border-radius: 16px; background: var(--bg); box-shadow: 0 0 0 1px var(--win-edge), 0 30px 80px var(--shadow); display: grid; grid-template-columns: 250px 1fr 1fr; gap: 32px; font: var(--fs2)/1.45 var(--font); color: var(--fg1); }
+.sheet h3 { margin: 0 0 10px; font-size: var(--fs2); font-weight: 500; color: var(--fg3); }
+.sheet section + section { margin-top: 24px; }
+.tok { display: flex; align-items: center; gap: 8px; height: 24px; }
+.tok i { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(127,127,127,.35); flex: none; }
+.tok .t4 { margin-left: auto; }
+.trow { display: flex; align-items: baseline; gap: 12px; min-height: 26px; }
+.trow .t4 { width: 92px; flex: none; }
+.shapes { display: flex; gap: 12px; align-items: flex-end; }
+.shapes div { width: 44px; height: 44px; border: 1px solid var(--hairS); display: grid; place-items: center; }
+.spc { display: flex; align-items: flex-end; gap: 10px; }
+.spc i { display: block; background: var(--fg3); height: 8px; }
+.cgrid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.demo-plate { height: 150px; display: flex; flex-direction: column; gap: 12px; }
+.rules { margin: 0; padding-left: 16px; color: var(--fg2); }
+.rules li + li { margin-top: 4px; }
+
+/* ================= Apple macOS system (round 2, decision “Design system”) =================
+   Tokens come from APPLE in the script: windowBackground, labelColor and its secondary and tertiary steps,
+   separatorColor, controlAccent. Here: Apple’s control shapes. */
+.sys-apple .win { border-radius: 10px; box-shadow: 0 0 0 .5px var(--win-edge), 0 22px 70px var(--shadow), 0 6px 18px var(--shadow); }
+.sys-apple .tb { height: 28px; } .sys-apple .ttl + .stp { height: 28px; }
+.sys-apple .tl { left: 9px; top: 8px; }
+.sys-apple .ttl { font-weight: 600; color: var(--fg1); }
+.sys-apple .body { top: 28px; }
+.sys-apple .t1 { font-weight: 600; }
+.sys-apple .btn { border: 0; font-weight: 400; padding: 0 14px; background: var(--raised); box-shadow: var(--btn-shadow); color: var(--fg1); }
+.sys-apple.ctl-regular .btn { padding: 0 10px; }
+.sys-apple .btn:hover { background: var(--raised); } .sys-apple .btn:active { background: var(--raised-hover); }
+.sys-apple .btn svg { color: var(--fg1); }
+.sys-apple .btn.quiet { background: var(--raised); color: var(--fg1); box-shadow: var(--btn-shadow); }
+.sys-apple .btn.pri { background: var(--acc); color: var(--on-acc); box-shadow: var(--acc-shadow); }
+.sys-apple .btn.pri:hover { background: var(--acc); } .sys-apple .btn.pri:active { filter: brightness(.88); }
+.sys-apple .btn.pri .cap { border-color: rgba(255,255,255,.45); color: rgba(255,255,255,.85); }
+.sys-apple.pri-outline .btn.pri { background: transparent; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } .sys-apple.pri-outline .btn.pri svg { color: var(--acc); }
+.sys-apple .mb { padding-right: 3px; min-width: 96px; }
+.sys-apple .mb > svg { box-sizing: content-box; width: 10px; height: 10px; padding: 3px; border-radius: 4px; background: var(--acc); color: #fff; }
+.sys-apple .pill { border: 0; font-weight: 400; background: var(--raised); box-shadow: var(--btn-shadow); }
+.sys-apple .seg { background: var(--seg-track); padding: 2px; }
+.sys-apple .plate-fill .plate .seg, .sys-apple.plate-fill .plate .seg, .sys-apple.plate-both .plate .seg { background: var(--seg-track); }
+.sys-apple .sg { color: var(--fg1); font-weight: 400; }
+.sys-apple .sg.on { background: var(--seg-on); color: var(--fg1); box-shadow: var(--btn-shadow); }
+.sys-apple .tile { border: 0; font-weight: 400; color: var(--fg1); box-shadow: var(--btn-shadow); }
+.sys-apple .tile:hover { background: var(--raised); } .sys-apple .tile.on { background: var(--acc); color: var(--on-acc); }
+.sys-apple .field { background: var(--field); border: 0; border-radius: 5px; box-shadow: inset 0 0 0 .5px var(--hairS), inset 0 .5px 1px rgba(0,0,0,.12); }
+.sys-apple .field:focus { outline: 0; box-shadow: 0 0 0 3.5px var(--focus), inset 0 0 0 .5px var(--acc); }
+.sys-apple .menu { background: var(--pop); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border: .5px solid var(--hairS); border-radius: 7px; padding: 5px; box-shadow: 0 10px 32px rgba(0,0,0,.32), 0 0 0 .5px rgba(0,0,0,.2); }
+.sys-apple .mi { height: 22px; border-radius: 4px; padding: 0 12px 0 6px; }
+.sys-apple .mi:hover { background: var(--acc); color: var(--on-acc); } .sys-apple .mi:hover .hint { color: rgba(255,255,255,.75); }
+.sys-apple .mi .ck { width: 13px; height: 13px; }
+.sys-apple .ml { height: 22px; font-weight: 600; padding-left: 27px; }
+.sys-apple .msep { margin: 5px 6px; }
+.sys-apple .sw-i { width: 26px; height: 15px; border-radius: 8px; background: var(--selected); }
+.sys-apple .sw-i::after { left: 1px; top: 1px; width: 13px; height: 13px; background: #fff; box-shadow: 0 .5px 1.5px rgba(0,0,0,.35); }
+.sys-apple .tg.on .sw-i { background: var(--acc); } .sys-apple .tg.on .sw-i::after { transform: translateX(11px); background: #fff; }
+.sys-apple .cb-i { border: 0; border-radius: 3.5px; background: var(--raised); box-shadow: var(--btn-shadow); }
+.sys-apple .tg.on .cb-i { background: var(--acc); color: #fff; box-shadow: none; }
+.sys-apple .tg.tg-chip { border: 0; background: var(--raised); color: var(--fg1); box-shadow: var(--btn-shadow); }
+.sys-apple .tg.tg-chip.on { background: var(--acc); color: var(--on-acc); }
+.desk.sys-apple, .desk.sys-apple.plate-fill, .desk.sys-apple.plate-both { --fillc: color-mix(in srgb, var(--acc) 22%, transparent); }
+.sys-apple .pbar { height: 6px; border-radius: 3px; background: var(--selected); } .sys-apple .pbar i { background: var(--acc); border-radius: 3px; }
+.sys-apple .ringw .bgc { stroke: var(--selected); stroke-width: 4; } .sys-apple .ringw .fgc { stroke: var(--acc); stroke-width: 4; }
+.sys-apple .pxs i.on { background: var(--acc); }
+.sys-apple .badge { background: var(--acc); color: #fff; }
+.sys-apple .okc { background: var(--ok); border: 0; color: #fff; }
+.sys-apple .over .drop .glyph { color: var(--acc); }
+.sys-apple.dov-line .over .drop { border-color: var(--acc); --mk: var(--acc); }
+.sys-apple.dov-lift .over .drop { background-color: var(--hover); border-color: var(--hairS); }
+.sys-apple.dov-lift .over .drop .pc { background: transparent; }
+.sys-apple .pv::after { box-shadow: inset 0 0 0 .5px rgba(127,127,127,.35); }
+
+/* Apple: while converting (round 2) */
+.dlw { position: relative; flex: none; display: grid; place-items: center; }
+.dlw > * { grid-area: 1 / 1; }
+.dl-on .pv svg, .dl-on > .gl, .dl-on > .ext { filter: brightness(.62); }
+.dl { position: relative; z-index: 3; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); display: grid; place-items: center; }
+.dl svg { position: absolute; inset: 0; width: 44px; height: 44px; }
+.dl .bgc { fill: none; stroke: rgba(255,255,255,.28); stroke-width: 3; }
+.dl .fgc { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 119.38; stroke-dashoffset: calc(119.38px * (1 - var(--p, 0) / 100)); }
+.dl i { width: 12px; height: 12px; border-radius: 2.5px; background: #fff; }
+.dl:hover { background: rgba(0,0,0,.55); }
+.pie { position: absolute; top: -7px; right: -7px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(var(--acc) calc(var(--p, 0) * 3.6deg), var(--field) 0); box-shadow: 0 0 0 2px var(--plate-solid), inset 0 0 0 1.5px var(--acc); }
+.dev > :first-child { filter: grayscale(1); opacity: .42; }
+.devc { clip-path: inset(0 calc(100% - var(--p, 0) * 1%) 0 0); }
+.spin { position: relative; width: 32px; height: 32px; flex: none; animation: spin12 1s steps(12) infinite; }
+.spin i { position: absolute; left: 14.5px; top: 1px; width: 3px; height: 8px; border-radius: 1.5px; background: var(--fg1); transform-origin: 1.5px 15px; }
+@keyframes spin12 { to { transform: rotate(360deg); } }
+.ap-finder .st-converting .row { height: auto; min-height: var(--h); }
+.ap-finder.lay-bleed .st-converting .row { min-height: 56px; }
+.row .ctx.aprow { display: flex; flex-direction: column; gap: 3px; padding: 6px 0; }
+.aprow .pbar { width: 100%; max-width: none; }
+.aprow .t4 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.xbtn { width: 18px; height: 18px; flex: none; color: var(--fg4); display: grid; place-items: center; transition: color 120ms var(--ease); }
+.xbtn:hover { color: var(--fg3); } .xbtn svg { display: block; width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+<div id="root"><div id="stage"><div class="desk" id="desk"></div></div><aside id="picker"></aside></div>
+<script>
+// ================= edit for each round =================
+const PRODUCT = 'Isomer', VERSION = 'v1', ROUND = 2;
+const DESK = { w: 1200, h: 780 };   // the desktop around the window. The window has its own fixed size (decision "Window size").
+const SCENES = [['map', 'Screen map'], ['empty', 'Start'], ['over', 'Dragging a file in'], ['refused', 'Files that don’t go together'], ['ready', 'One photo'], ['menu', 'Format menu open'], ['options', 'Options open'], ['multi', 'Three photos'], ['video', 'A video'], ['pdf', 'PDF: choose pages'], ['converting', 'Converting'], ['done', 'Done'], ['error', 'Couldn’t convert'], ['system', 'Design system']];
+const HOWTO = [
+  'Round 2: your round 1 picks are locked. Three new decisions from your note; the last option of each is the “Before” (round 1).',
+  'B (or the Before / After buttons) switches all new decisions to round 1 at once.',
+  'Use the window like the app: drag a file from the desktop on the left into it (or click the file), pick a format, Convert.',
+  '“Screen map” shows every screen with your picks. Click a screen to open it.',
+  'Keys: Return converts, Esc closes a menu, G alignment guides. Notes on one element: Agentation (⌘⇧F).',
+];
+const READ = 'Design read: a one-job Mac utility. One black window that never changes size, one object in the middle that carries every step, one primary action per step, Horion’s tokens on OLED black. Dials: DESIGN_VARIANCE 3 · MOTION_INTENSITY 3 · VISUAL_DENSITY 2. (tasteskill not installed; read written by hand.)';
+// Locked in round 2 (the user's picks). Apple replaces look, corners, buttons, typeface and text sizes.
+const LOCKED = { dir: 'monolith', layout: 'bleed', win: '400x340', chrome: 'app', steps: 'none', look: 'oled', plate: 'line', motif: 'plate', radius: 'soft', edge: 'hair', font: 'geist', scale: 'horion', glyph: 'mark', emptyText: 'drop', dragOver: 'line', refused: 'swap', fileView: 'preview', name: 'meta', multi: 'fan', picker: 'menu', menuStyle: 'hints', optionsAt: 'button', toggle: 'checkbox', primary: 'filled', progress: 'fill', done: 'replace', motion: 'fade', system: 'apple', appleMode: 'auto', appleProg: 'download', rowLine: 'none' };
+const BEFORE = { system: 'horion', rowLine: 'line', appleProg: 'locked' };   // B shows round 1
+
+// Every direction sets all decisions. Monolith is the first option of every decision.
+const PRESETS = {
+  diptych: { layout: 'split', win: '560x400', chrome: 'app', steps: 'none', look: 'oled', plate: 'fill', motif: 'plate', radius: 'horion', edge: 'hair', font: 'geist', scale: 'horion', glyph: 'tray', emptyText: 'drop', dragOver: 'lift', refused: 'swap', fileView: 'preview', name: 'meta', multi: 'count', picker: 'menu', menuStyle: 'plain', optionsAt: 'button', toggle: 'checkbox', primary: 'keycap', progress: 'bar', done: 'pair', motion: 'rise' },
+  pixel: { layout: 'stage', win: '440x440', chrome: 'hidden', steps: 'dots', look: 'oled', plate: 'line', motif: 'pixel', radius: 'square', edge: 'line', font: 'mono', scale: 'horion', glyph: 'mark', emptyText: 'anything', dragOver: 'invert', refused: 'outline', fileView: 'glyph', name: 'ext', multi: 'grid', picker: 'tiles', menuStyle: 'grid', optionsAt: 'inline', toggle: 'chip', primary: 'filled', progress: 'pixels', done: 'message', motion: 'fade' },
+  paper: { layout: 'bleed', win: '560x400', chrome: 'step', steps: 'words', look: 'white', plate: 'line', motif: 'grid', radius: 'tight', edge: 'line', font: 'geist', scale: 'horion', glyph: 'stack', emptyText: 'drop', dragOver: 'line', refused: 'toast', fileView: 'grey', name: 'meta', multi: 'list', picker: 'chips', menuStyle: 'grouped', optionsAt: 'button', toggle: 'checkbox', primary: 'filled', progress: 'bar', done: 'pair', motion: 'rise' },
+  sentence: { layout: 'sentence', win: '480x400', chrome: 'hidden', steps: 'none', look: 'horion', plate: 'fill', motif: 'dots', radius: 'soft', edge: 'none', font: 'geist', scale: 'large', glyph: 'none', emptyText: 'convert', dragOver: 'lift', refused: 'swap', fileView: 'preview', name: 'nameonly', multi: 'count', picker: 'menu', menuStyle: 'plain', optionsAt: 'inline', toggle: 'chip', primary: 'arrow', progress: 'number', done: 'message', motion: 'scale' },
+};
+
+const DECISIONS = [
+  { r2: 1, g: 'Round 2 (from your note)', id: 'system', name: 'Design system', fb: 'mach auch vom color schene und design system so wie apple eine iteration … ich willk eine iteration haben wo es das offizelel apple design system für sachen nutzt und auch die farben und so', note: 'Apple replaces the locked look, corners, buttons, typeface and text sizes. The layout and every other pick stay.', scene: 'ready', hl: '.win.live', opts: [
+    ['apple', 'Apple macOS, large controls (28)', 'Apple’s system colours (window background, label colours, separator, the system blue), SF Pro 15 · 13 · 11, push buttons with a soft shadow, the blue default button, pop-up buttons with the blue chevron box, blue selection in menus, blue switches and checkboxes, a blue progress bar. Large control size, 28 px, as in apps with one main action.'],
+    ['appleReg', 'Apple macOS, regular controls (22)', 'The same, with the regular control size of 22 px that most Mac dialogs use.'],
+    ['horion', 'Before: Horion (round 1)', 'Round 1 as you locked it: Horion’s tokens, the white button, no colour.'],
+  ] },
+  { r2: 1, id: 'appleMode', name: 'Apple: light or dark', note: 'Only with an Apple option above.', scene: 'ready', hl: '.win.live', opts: [
+    ['dark', 'Dark', 'macOS Dark appearance: window #323232, text white at 85 %, the system blue #0A84FF.'],
+    ['light', 'Light', 'macOS Light appearance: window #ECECEC, text black at 85 %, the system blue #007AFF.'],
+    ['auto', 'Like the Mac', 'Follows the appearance this Mac is set to, as a real Mac app does.'],
+  ] },
+  { r2: 1, id: 'appleProg', name: 'Apple: while converting', fb: 'mach für die apple variation mehr variuatns für loading', note: 'Only with an Apple option above. In “One photo”, click Convert to see it run; the “Converting” scene stands still at 42 %.', scene: 'converting', hl: '.plate, .row', opts: [
+    ['finder', 'Like copying in Finder: the bar in the bottom row', 'The file stays in the plate. The bottom row shows “Converting to WebP”, a blue bar and “1.1 of 2.4 MB · about 2 s left”, with a round ✕ to stop, as in the Finder copy window.'],
+    ['download', 'A stop circle on the preview', 'Like a download in Safari or the App Store: the preview dims, a white ring fills around a stop square. Click the square to stop.'],
+    ['pie', 'A pie on the corner of the file', 'A small blue pie fills at the corner of the preview, where the check sits when it is done. Like a file Finder is still copying.'],
+    ['develop', 'The preview gets its colour', 'The preview starts grey; the colour sweeps in from left to right as the file converts.'],
+    ['bar', 'A blue bar under the name', 'The standard macOS progress bar, 6 px high, under the name.'],
+    ['spinner', 'A spinner', 'The macOS spinning indicator in place of the preview. Shows that something happens, not how far; the row says the percent.'],
+    ['locked', 'Before: your locked pick (round 1)', 'The progress you locked in round 1, in Apple colours.'],
+  ] },
+  { r2: 1, id: 'rowLine', name: 'The line above the bottom bar', fb: 'mach nh iteration wo dieser sepeatyor nicht da is', note: 'This line is only in the layout “The whole window + a bottom bar”. The other layouts have no line in any option.', scene: 'ready', hl: '.row', opts: [
+    ['none', 'No line', 'The bar sits on the window colour. Only the space sets it apart from the file.'],
+    ['band', 'The bar in the other tone, no line', 'The bar takes the other tone (grey on a black window, black under a grey plate). No line.'],
+    ['line', 'Before: a hairline (round 1)', 'The 1 px line above the bar, as in round 1.'],
+  ] },
+  { g: 'Direction', id: 'dir', name: 'Direction (sets every decision below)', fb: 'please give me lots of options and please go into multiple design directions that are possible to go in', note: 'Hover to see one, click to take it. Then open “Screen map” to see all screens in that direction.', scene: 'ready', hl: '.win.live', opts: [
+    ['monolith', 'Monolith: one object in the middle', 'One plate in the middle carries every step: the drop area, the file, the progress, the result. One row under it holds the action of the step. OLED black, Horion buttons, the plate fills while converting.'],
+    ['diptych', 'Diptych: input left, output right (your sketch)', 'Two plates side by side: the file you dropped on the left, the file you will get on the right, with the format menu under it. Grey plates, ↩ on Convert, a thin progress line, before → after sizes when done.'],
+    ['pixel', 'Pixel: the icon’s pixels as the pattern', 'Square corners, pixel marks in the plate corners, the Isomer mark on the start, all formats as tiles, progress as a row of pixels, type icons instead of previews, mono figures.'],
+    ['paper', 'Graph paper: white, the whole window', 'Pure white. The whole window is the drop area with a graph-paper pattern (like your sketch). A bottom bar holds the format chips and Convert. The title bar says the step.'],
+    ['sentence', 'Sentence: “Convert Sunset.jpg to PNG”', 'The window reads as one sentence; the file and the format are pills, the format pill opens the menu. A round arrow converts. Horion dark, soft corners, a dot grid, one size bigger text.'],
+  ] },
+
+  { g: 'Layout and window', id: 'layout', name: 'How the window is laid out', fb: 'one thing in the mid that is always in the middle that guides you through the process. Or … two screens … next to each other … first the input thing and then on the right the output thing … I prefer the thing I’ve mentioned previously more', note: 'Click Convert to see how each layout carries the steps.', scene: 'ready', hl: '.plate', opts: [
+    ['stage', 'One object in the middle', 'One plate fills the window. It is the drop area, then the file, then the progress, then the result. The row under it always holds the action of the step.'],
+    ['split', 'Input left, output right', 'Your sketch: two plates with an arrow between. Left: the file you dropped. Right: the file you will get, with its name and the format menu.'],
+    ['bleed', 'The whole window + a bottom bar', 'No plate: the whole window is the drop area and shows the file large. A bar at the bottom holds the format and Convert, like a viewer.'],
+    ['sentence', 'One sentence', '“Convert Sunset.jpg to PNG ⌄” in the middle; the format is a pill that opens the menu. Very calm, reads like an instruction.'],
+  ] },
+  { id: 'win', name: 'Window size (fixed in every step)', fb: 'make sure that the main window always stays the same size', note: 'The window keeps this size from the start to the result.', scene: 'ready', hl: '.win.live', opts: [
+    ['480x400', '480 × 400', 'Room for a 160 px preview, the name and a full row of controls.'],
+    ['440x440', '440 × 440, square', 'A square object; the plate is the hero. The row is a little tighter.'],
+    ['560x400', '560 × 400, wide', 'Best for input left, output right and for the bottom bar.'],
+    ['400x340', '400 × 340, small', 'Today’s width. Tight for side by side and for format chips.'],
+  ] },
+  { id: 'chrome', name: 'Title bar', scene: 'ready', hl: '.tb', opts: [
+    ['hidden', 'No title, only the window buttons', 'The content starts right under the window buttons. Nothing to read up there.'],
+    ['app', '“Isomer”', 'The app name, grey, in the middle of the title bar.'],
+    ['step', 'The step: “Sunset.jpg → PNG”', 'The title says what happens: Isomer, then the file and the format, then Converting…, then Done.'],
+  ] },
+  { id: 'steps', name: 'Where am I in the steps', scene: 'ready', hl: '.stp', opts: [
+    ['none', 'Nothing: the object is the guide', 'No step marker. The plate and the one button in the row tell you what is next.'],
+    ['dots', 'Three dots', 'Three small dots in the title bar: drop, format, convert. The current one is white.'],
+    ['words', 'Drop · Format · Convert', 'The three steps as words in the title bar, the current one white.'],
+    ['bar', 'Three short bars', 'Three 24 px bars in the title bar that fill as you go.'],
+  ] },
+
+  { g: 'Look (Horion’s system)', id: 'look', name: 'Black and white', fb: 'I want black and white design … has like OLED black … take the same design system I have for Horion … in terms of colors, buttons, etc.', scene: 'ready', hl: '.win.live', opts: [
+    ['oled', 'OLED black #000', 'True black window, Horion’s greys solved again for #000: plates #0F0F10, buttons #1A1A1B, text #EBEBED / #CCCCCE / #A8A8AA.'],
+    ['horion', 'Horion dark #0B0B0C', 'Exactly Horion’s locked Dark tokens.'],
+    ['white', 'Pure white #FFF', 'White window, near-black ink #0A0A0A. The black-and-white mirror of OLED.'],
+    ['paper', 'Horion Paper #FBFBFB', 'Exactly Horion’s Paper tokens.'],
+  ] },
+  { id: 'plate', name: 'The plate', scene: 'ready', hl: '.plate', opts: [
+    ['line', 'Black with a 1 px hairline', 'The plate is the window colour with a faint line. Lightest on OLED.'],
+    ['fill', 'Grey fill, no line', 'Horion’s surface grey, no line. Reads as one solid object.'],
+    ['both', 'Grey fill and a hairline', 'Surface grey with a faint edge.'],
+  ] },
+  { id: 'motif', name: 'Repeating pattern', fb: 'have repeating patterns throughout the entire UI and components', note: 'The pattern sits on every plate in every step. The structure repeats too: one plate, one row, one white button.', scene: 'empty', hl: '.mo', opts: [
+    ['plate', 'Plain rounded plates', 'No decoration. The repetition is the shape: same radius, same line, same row in every step.'],
+    ['brackets', 'Corner marks', 'The plate has no outline, only four corner marks, like a viewfinder. They turn white when a file is over the window.'],
+    ['grid', 'Graph paper (your sketch)', 'A faint 16 px grid inside the plate, like the paper you sketched on.'],
+    ['dots', 'Dot grid', 'A faint dot every 16 px inside the plate.'],
+    ['pixel', 'Pixel corners (from the icon)', 'Three small squares in each corner, taken from the pixel half of the app icon.'],
+  ] },
+  { id: 'radius', name: 'Corners', scene: 'ready', hl: '.plate, .btn, .mb', opts: [
+    ['horion', 'Horion 7 · 9 · 13', 'Rows 7, buttons 9, plates and menus 13. Same as Horion.'],
+    ['tight', 'Tight 4 · 6 · 8', 'Smaller radii, more technical.'],
+    ['soft', 'Soft 10 · 14 · 20', 'Rounder, friendlier.'],
+    ['square', 'Square 2', 'Nearly square everywhere. Pairs with the pixel pattern.'],
+  ] },
+  { id: 'edge', name: 'Buttons', scene: 'ready', hl: '.btn, .mb, .tile, .pill', opts: [
+    ['hair', 'Grey fill + faint edge (Horion)', 'Horion’s button: raised grey with a 1 px edge. Convert is the white pill.'],
+    ['none', 'Grey fill only', 'No edges, only the grey fill.'],
+    ['line', 'Outline only', 'No fill, a 1 px line. Very black and white.'],
+  ] },
+  { id: 'font', name: 'Typeface', scene: 'ready', opts: [
+    ['geist', 'Geist (Horion)', 'Geist for everything, tabular figures for sizes and percent.'],
+    ['mono', 'Geist + mono for formats and numbers', 'Formats (PNG), sizes and percent in a monospaced face: the machine speaks mono, the names stay Geist.'],
+    ['sf', 'SF Pro (system)', 'The Mac system font.'],
+  ] },
+  { id: 'scale', name: 'Text sizes', scene: 'ready', opts: [
+    ['horion', 'Horion 15 · 12 · 11', 'Titles 15, everything you read 12, small 11. Same as Horion.'],
+    ['large', 'One step up 17 · 13 · 11', 'A small window with little text can carry bigger type.'],
+  ] },
+
+  { g: 'Start', id: 'glyph', name: 'The mark on the start', fb: 'when you start the app you have one big placeholder in the middle', scene: 'empty', hl: '.glyph', opts: [
+    ['tray', 'Arrow into a tray', 'A thin arrow into a tray: “drop here”.'],
+    ['mark', 'The Isomer mark', 'The app icon in one colour: pixels on the left become a smooth half circle on the right.'],
+    ['stack', 'Two files', 'Two page outlines.'],
+    ['none', 'No mark, words only', 'Only the words in the middle.'],
+  ] },
+  { id: 'emptyText', name: 'The words on the start', scene: 'empty', hl: '.drop .sw', opts: [
+    ['drop', '“Drop files here”', 'Under it: Images, videos, audio, PDFs and documents.'],
+    ['convert', '“Drop a file to convert it”', 'Under it: Or click to choose one.'],
+    ['anything', '“Drop anything” + the five kinds', 'Under it: Image · Video · Audio · PDF · Document.'],
+  ] },
+  { id: 'dragOver', name: 'A file over the window', note: 'Drag a desktop file over the window slowly to see the change.', scene: 'over', hl: '.drop', opts: [
+    ['line', 'Line and mark turn white', 'The plate’s line and the mark turn white, the words say “Release to add” and the file name.'],
+    ['invert', 'The plate turns white', 'The plate fills white, the text turns black. The strongest signal.'],
+    ['lift', 'The plate lifts to grey', 'The plate fills with the button grey.'],
+  ] },
+  { id: 'refused', name: 'Files that don’t go together', note: 'Drag “Photo, video, text” or the “Projects” folder onto the window.', scene: 'refused', hl: '.drop, .row', opts: [
+    ['swap', 'The words in the plate change (today)', '“Apples and oranges” and the reason, for 2.5 seconds. The mark dims.'],
+    ['outline', 'Dashed line + the words', 'The plate line turns dashed while the words change.'],
+    ['toast', 'A message in the bottom row', 'The plate stays as it is; the row under it says what is wrong.'],
+  ] },
+
+  { g: 'The file', id: 'fileView', name: 'How the file shows', fb: 'icons matching filetype or/and preview (sketch)', scene: 'ready', hl: '.pvw, .gl, .ext', opts: [
+    ['preview', 'Preview', 'The picture, a video frame with its length, a waveform for audio, the first page for PDFs and documents.'],
+    ['grey', 'Preview in greyscale', 'The same previews in grey, so the window stays black and white.'],
+    ['glyph', 'An icon for the type', 'A line icon for image, video, audio, PDF or document. No content.'],
+    ['ext', 'The type in big letters: “JPG”', 'The extension as large type. Very graphic.'],
+  ] },
+  { id: 'name', name: 'Name and type', fb: 'filename and/or filetype (sketch)', scene: 'ready', hl: '.nms', opts: [
+    ['meta', 'Name + “JPEG image · 2.4 MB”', 'The name, under it the type and the size.'],
+    ['ext', 'Name with a grey extension + size', '“Sunset.jpg” with “.jpg” grey, under it the size and the pixels or length.'],
+    ['nameonly', 'Name only', 'Only the name.'],
+    ['type', 'Type only: “JPEG image”', 'The type as the title and the size under it. No file name.'],
+  ] },
+  { id: 'multi', name: 'Several files', scene: 'multi', hl: '.fan, .mgr, .mls, .badge', opts: [
+    ['fan', 'Stacked, slightly offset', 'Three previews on top of each other, 14 px apart, with a thin black ring between them.'],
+    ['grid', 'Side by side', 'Three small previews in a row.'],
+    ['count', 'One preview + a count', 'The first preview with a white “3” badge.'],
+    ['list', 'A list with sizes', 'One row per file with a tiny preview and its size.'],
+  ] },
+
+  { g: 'Choosing a format', id: 'picker', name: 'How you pick the format', fb: 'then select from a menu the … thing you want to convert it to', scene: 'ready', hl: '.mb, .seg, .tiles, .field, .pill', opts: [
+    ['menu', 'A menu button “PNG ⌃⌄”', 'One button with the current format; it opens the menu. Calmest.'],
+    ['chips', 'Top formats as a segmented control + More', 'The four most used formats are one click away; More opens the full menu.'],
+    ['tiles', 'Every format as a tile', 'All formats as tiles inside the plate. Nothing hidden, more to look at.'],
+    ['type', 'Type it: “png”', 'A field: type a few letters, Return picks the first match.'],
+  ] },
+  { id: 'menuStyle', name: 'The format menu', scene: 'menu', hl: '.menu', opts: [
+    ['hints', 'A list with a short hint per format', '“PNG — Lossless, keeps transparency”. Helps people who don’t know the formats.'],
+    ['plain', 'A plain list', 'Only the format names with a check, groups split by a line. Like a Mac pop-up menu.'],
+    ['grouped', 'Grouped with headings', 'Headings like Image, Document, Audio only.'],
+    ['grid', 'A grid of tiles', 'Formats as small tiles in the menu, three per row.'],
+  ] },
+  { id: 'optionsAt', name: 'Size and extras (reduce, remove location…)', scene: 'options', hl: '.menu.opts, .inl, .menu .og', opts: [
+    ['button', 'Behind an “Options” button', 'A second button in the row opens a small panel with the size and the switches.'],
+    ['inline', 'Always shown under the file', 'Size and switches sit in the plate under the name. Everything visible, a busier plate.'],
+    ['inmenu', 'At the end of the format menu', 'The format menu ends with the size and the switches. Only works with the menu or the chips.'],
+  ] },
+  { id: 'toggle', name: 'On / off control', scene: 'options', hl: '.tg', opts: [
+    ['switch', 'Switch', 'A small switch at the right of each line. White when on.'],
+    ['checkbox', 'Checkbox', 'A square box at the left, like today.'],
+    ['chip', 'A chip that fills', 'Each option is a chip that turns white when on.'],
+  ] },
+
+  { g: 'Converting', id: 'primary', name: 'The Convert button', fb: 'then you click convert then it shows a conversion screen', scene: 'ready', hl: '.btn.pri', opts: [
+    ['filled', 'White, filled', 'Horion’s primary: a white pill with black text. The only white button on screen.'],
+    ['keycap', 'White + the ↩ key', 'The same with a ↩ keycap: Return converts.'],
+    ['arrow', 'A round arrow', 'A round white button with an arrow, no word.'],
+    ['outline', 'White outline', 'A white 1 px outline, no fill.'],
+  ] },
+  { id: 'progress', name: 'While converting', note: 'In “One photo”, click Convert to see it run.', scene: 'converting', hl: '.plate.prog, .pbar, .ringw, .bignum, .pxs', opts: [
+    ['fill', 'The plate fills', 'A grey fill moves across the plate from left to right. The row says the percent and the time left.'],
+    ['bar', 'A thin line under the name', 'A 2 px white line, 200 px wide.'],
+    ['ring', 'A ring with the percent', 'A ring replaces the preview, the percent in the middle.'],
+    ['number', 'A big percent', 'The percent as large figures, the name under it.'],
+    ['pixels', 'A row of pixels', 'Twenty small squares fill one by one, from the pixel half of the icon.'],
+  ] },
+  { id: 'done', name: 'Done', scene: 'done', hl: '.pc', opts: [
+    ['replace', 'The new file with a check', 'The new file takes the place of the old one, with a white check badge.'],
+    ['pair', 'Before → after with sizes', 'Old and new preview with an arrow, and the size change: 2.4 MB → 3.1 MB.'],
+    ['message', 'A check + “Saved next to the original”', 'A check in a circle, the new name and where it is.'],
+  ] },
+
+  { g: 'Motion', id: 'motion', name: 'Change of step', fb: 'Always smooth, minimal animations. No weird appear animations … The animations should be short', note: 'Drop a file and click Convert to see it. Only the content changes; the plate and the row stay where they are.', scene: 'ready', opts: [
+    ['fade', 'Crossfade, 160 ms', 'The old content fades out where it was while the new one fades in. Nothing moves.'],
+    ['rise', 'Rise 6 px + fade, 180 ms', 'The new content comes up 6 px while it fades in.'],
+    ['scale', 'Scale 97 % + fade, 200 ms', 'The new content grows from 97 % while it fades in.'],
+    ['instant', 'No animation', 'The step changes at once.'],
+  ] },
+];
+
+// ================= tokens =================
+const LOOKS = {
+  oled: { dark: 1, bg: '#000000', surface: '#0F0F10', raised: '#1A1A1B', raisedHover: '#232324', pop: '#141415', popHover: '#222223', hover: '#141415', selected: '#262627', fg1: '#EBEBED', fg2: '#CCCCCE', fg3: '#A8A8AA', fg4: '#4A4A4C', hair: '#1C1C1E', hairS: '#2C2C2E', cap: '#3A3A3C', focus: '#6E9BF5', deskA: '#0E0E10', deskB: '#26262B', deskFg: '#E8E8EA', winEdge: 'rgba(255,255,255,.12)', shadow: 'rgba(0,0,0,.55)' },
+  horion: { dark: 1, bg: '#0B0B0C', surface: '#151516', raised: '#1D1D1E', raisedHover: '#262627', pop: '#1A1A1B', popHover: '#262627', hover: '#1C1C1C', selected: '#2A2A2A', fg1: '#EBEBED', fg2: '#CCCCCE', fg3: '#A8A8AA', fg4: '#4E4E50', hair: '#1C1C1D', hairS: '#2A2A2C', cap: '#3A3A3C', focus: '#6E9BF5', deskA: '#0E0E10', deskB: '#26262B', deskFg: '#E8E8EA', winEdge: 'rgba(255,255,255,.12)', shadow: 'rgba(0,0,0,.55)' },
+  white: { dark: 0, bg: '#FFFFFF', surface: '#F4F4F5', raised: '#FFFFFF', raisedHover: '#F4F4F5', pop: '#FFFFFF', popHover: '#F1F1F2', hover: '#F4F4F5', selected: '#E8E8E9', fg1: '#0A0A0A', fg2: '#3C3C42', fg3: '#606067', fg4: '#BDBDC0', hair: '#ECECED', hairS: '#DCDCDE', cap: '#D2D2D4', focus: '#2F6BDC', deskA: '#C4C4CA', deskB: '#E8E8EC', deskFg: '#1D1D20', winEdge: 'rgba(0,0,0,.10)', shadow: 'rgba(0,0,0,.16)' },
+  paper: { dark: 0, bg: '#FBFBFB', surface: '#F1F1F2', raised: '#FFFFFF', raisedHover: '#F4F4F4', pop: '#FFFFFF', popHover: '#F1F1F2', hover: '#F4F4F4', selected: '#E8E8E8', fg1: '#1D1D20', fg2: '#4A4A50', fg3: '#606067', fg4: '#B8B8B9', hair: '#E8E8E8', hairS: '#DCDCDC', cap: '#D2D2D4', focus: '#2F6BDC', deskA: '#C4C4CA', deskB: '#E8E8EC', deskFg: '#1D1D20', winEdge: 'rgba(0,0,0,.10)', shadow: 'rgba(0,0,0,.16)' },
+};
+const RADII = { horion: [7, 9, 13], tight: [4, 6, 8], soft: [10, 14, 20], square: [2, 2, 2] };
+const TYPES = { horion: [15, 12, 11], large: [17, 13, 11] };
+const GEIST = '"Geist", -apple-system, system-ui, sans-serif';
+const FONTS = { geist: [GEIST, GEIST], mono: [GEIST, 'ui-monospace, "SF Mono", Menlo, monospace'], sf: ['-apple-system, "SF Pro Text", system-ui, sans-serif', '-apple-system, "SF Pro Text", system-ui, sans-serif'] };
+const MOTION = { fade: 160, rise: 180, scale: 200, instant: 0 };
+// Apple macOS system colours (NSColor), as sRGB.
+const APPLE = {
+  dark: { dark: 1, name: 'macOS Dark', bg: '#323232', surface: '#2A2A2A', raised: '#636363', raisedHover: '#7A7A7A', pop: 'rgba(42,42,42,.8)', popHover: '#0A84FF', hover: 'rgba(255,255,255,.07)', selected: 'rgba(255,255,255,.16)', fg1: 'rgba(255,255,255,.85)', fg2: 'rgba(255,255,255,.85)', fg3: 'rgba(255,255,255,.55)', fg4: 'rgba(255,255,255,.25)', hair: 'rgba(255,255,255,.1)', hairS: 'rgba(255,255,255,.16)', cap: 'rgba(255,255,255,.25)', focus: 'rgba(10,132,255,.5)', acc: '#0A84FF', onAcc: '#FFFFFF', ok: '#32D74B', field: '#1E1E1E', segTrack: 'rgba(255,255,255,.08)', segOn: '#636363', btnShadow: 'inset 0 .5px 0 rgba(255,255,255,.14), 0 0 0 .5px rgba(0,0,0,.3), 0 .5px 1.5px rgba(0,0,0,.3)', accShadow: 'inset 0 .5px 0 rgba(255,255,255,.2), 0 0 0 .5px rgba(0,0,0,.25), 0 .5px 1.5px rgba(0,0,0,.3)', deskA: '#11151C', deskB: '#2C3442', deskFg: '#E8E8EA', winEdge: 'rgba(255,255,255,.22)', shadow: 'rgba(0,0,0,.5)' },
+  light: { dark: 0, name: 'macOS Light', bg: '#ECECEC', surface: '#E1E1E1', raised: '#FFFFFF', raisedHover: '#E6E6E6', pop: 'rgba(246,246,246,.82)', popHover: '#007AFF', hover: 'rgba(0,0,0,.05)', selected: 'rgba(0,0,0,.1)', fg1: 'rgba(0,0,0,.85)', fg2: 'rgba(0,0,0,.85)', fg3: 'rgba(0,0,0,.5)', fg4: 'rgba(0,0,0,.25)', hair: 'rgba(0,0,0,.1)', hairS: 'rgba(0,0,0,.15)', cap: 'rgba(0,0,0,.2)', focus: 'rgba(0,122,255,.5)', acc: '#007AFF', onAcc: '#FFFFFF', ok: '#28CD41', field: '#FFFFFF', segTrack: 'rgba(0,0,0,.06)', segOn: '#FFFFFF', btnShadow: '0 0 0 .5px rgba(0,0,0,.14), 0 .5px 1.5px rgba(0,0,0,.16)', accShadow: '0 0 0 .5px rgba(0,0,0,.1), 0 .5px 1.5px rgba(0,0,0,.18)', deskA: '#A7B6C6', deskB: '#E2E8EE', deskFg: '#1D1D20', winEdge: 'rgba(0,0,0,.16)', shadow: 'rgba(0,0,0,.22)' },
+};
+const SF = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
+const isApple = () => C('system') !== 'horion';
+const appleProg = () => isApple() && C('appleProg') !== 'locked' ? C('appleProg') : null;
+const appleMode = () => C('appleMode') === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : C('appleMode');
+const pal = () => isApple() ? APPLE[appleMode()] : LOOKS[C('look')];
+const DUR = { image: 2600, video: 5600, audio: 3800, pdf: 2600, document: 2000, media: 4000, merge: 3000 };
+
+// ================= demo data (invented) =================
+const FILES = {
+  sunset: { name: 'Sunset.jpg', kind: 'image', size: 2.4e6, info: '4032 × 3024', art: 'sunset' },
+  beach: { name: 'Beach.heic', kind: 'image', size: 3.1e6, info: '4032 × 3024', art: 'beach' },
+  harbour: { name: 'Harbour.jpg', kind: 'image', size: 2.9e6, info: '4000 × 3000', art: 'harbour' },
+  market: { name: 'Market.png', kind: 'image', size: 3.8e6, info: '3024 × 3024', art: 'market' },
+  holiday: { name: 'Holiday.mp4', kind: 'video', size: 148e6, info: '2:14', art: 'sea' },
+  interview: { name: 'Interview.m4a', kind: 'audio', size: 38.2e6, info: '41:12' },
+  lease: { name: 'Lease agreement.pdf', kind: 'pdf', size: 1.1e6, info: '12 pages' },
+  notes: { name: 'Meeting notes.docx', kind: 'document', size: 84e3, info: '3 pages' },
+};
+const ITEMS = [['sunset', 'Sunset.jpg', ['sunset']], ['photos', '3 photos', ['beach', 'harbour', 'market']], ['holiday', 'Holiday.mp4', ['holiday']], ['interview', 'Interview.m4a', ['interview']], ['lease', 'Lease agreement.pdf', ['lease']], ['notes', 'Meeting notes.docx', ['notes']], ['mixed', 'Photo, video, text', ['sunset', 'holiday', 'notes']], ['folder', 'Projects', null]];
+const EXT_TYPE = { jpg: 'JPEG image', png: 'PNG image', heic: 'HEIC image', webp: 'WebP image', avif: 'AVIF image', tiff: 'TIFF image', gif: 'GIF image', pdf: 'PDF document', mp4: 'MPEG-4 video', mov: 'QuickTime movie', webm: 'WebM video', mp3: 'MP3 audio', m4a: 'AAC audio', wav: 'WAV audio', flac: 'FLAC audio', aiff: 'AIFF audio', opus: 'Opus audio', docx: 'Word document', odt: 'OpenDocument text', rtf: 'Rich text', txt: 'Plain text', html: 'Web page' };
+const KIND_OF = { jpg: 'image', png: 'image', heic: 'image', webp: 'image', avif: 'image', tiff: 'image', gif: 'image', pdf: 'pdf', mp4: 'video', mov: 'video', webm: 'video', mp3: 'audio', m4a: 'audio', wav: 'audio', flac: 'audio', aiff: 'audio', opus: 'audio', docx: 'document', odt: 'document', rtf: 'document', txt: 'document', html: 'document' };
+const NOUN = { image: 'images', video: 'videos', audio: 'audio files', pdf: 'PDFs', document: 'documents', media: 'files', merge: 'files' };
+const F = (id, label, hint, ext, r, short) => ({ id, label, hint, ext: ext || id, r: r || 1, short: short || label });
+
+function mode(ids) {
+  const ks = [...new Set(ids.map(id => FILES[id].kind))];
+  if (ks.length === 1) return ks[0];
+  if (ks.every(k => k === 'video' || k === 'audio')) return 'media';
+  if (ks.every(k => k === 'image' || k === 'pdf')) return 'merge';
+  return null;
+}
+function formats(st) {
+  const m = mode(st.files), multi = st.files.length > 1;
+  if (m === 'image') return [
+    { h: 'Image', items: [F('jpg', 'JPEG', 'Small, opens everywhere', 'jpg', .6), F('png', 'PNG', 'Lossless, keeps transparency', 'png', 1.3), F('heic', 'HEIC', 'Smallest, for Apple devices', 'heic', .45), F('webp', 'WebP', 'Small, for the web', 'webp', .5), F('avif', 'AVIF', 'Smaller than WebP', 'avif', .38), F('tiff', 'TIFF', 'Lossless, for print', 'tiff', 4.2), F('gif', 'GIF', '256 colours', 'gif', .9)] },
+    { h: 'Document', items: [F('pdf', multi ? 'PDF, one per image' : 'PDF', 'One page per image', 'pdf', 1.05, 'PDF')].concat(multi ? [F('merge', 'PDF, all in one', 'One file, a page per image', 'pdf', 1.02, 'One PDF')] : []) },
+  ];
+  if (m === 'video') return [
+    { h: 'Video', items: [F('mp4', 'MP4', 'Plays everywhere', 'mp4', .7), F('mov', 'MOV', 'For Apple apps', 'mov', 1.1), F('webm', 'WebM', 'For the web', 'webm', .55), F('gif', 'GIF', 'A short loop, no sound', 'gif', .3)] },
+    { h: 'Audio only', items: [F('mp3', 'MP3', 'Plays everywhere', 'mp3', .02), F('m4a', 'M4A', 'Smaller at the same quality', 'm4a', .018), F('wav', 'WAV', 'Uncompressed', 'wav', .16)] },
+  ];
+  if (m === 'audio' || m === 'media') return [
+    { h: 'Audio', items: [F('mp3', 'MP3', 'Plays everywhere', 'mp3', .9), F('m4a', 'M4A', 'Smaller at the same quality', 'm4a', .8), F('wav', 'WAV', 'Uncompressed', 'wav', 9), F('flac', 'FLAC', 'Lossless, smaller than WAV', 'flac', 5), F('aiff', 'AIFF', 'Uncompressed, for Apple apps', 'aiff', 9), F('opus', 'Opus', 'The smallest', 'opus', .5)] },
+  ];
+  if (m === 'pdf') return [
+    { h: 'Smaller', items: [F('compress', 'Make smaller', 'Same pages, lighter images', 'pdf', .35, 'Smaller'), F('compress2', 'Make much smaller', 'For e-mail', 'pdf', .15, 'Smallest')] },
+    { h: 'Pages', items: [F('split', 'Save pages separately', 'One PDF per page', 'pdf', 1.1, 'Pages'), F('halves', 'Split in half', 'Two PDFs', 'pdf', 1.02, 'Halves'), F('pick', 'Choose pages', 'Keep only some pages', 'pdf', .3, 'Choose')] },
+    { h: 'Convert', items: [F('jpg', 'To JPEG', 'One image per page', 'jpg', 4.2, 'JPEG'), F('png', 'To PNG', 'One image per page', 'png', 9.6, 'PNG'), F('docx', 'To Word', 'Text and pictures, editable', 'docx', .4, 'Word'), F('txt', 'To text', 'Only the words', 'txt', .03, 'Text')] },
+  ];
+  if (m === 'document') return [
+    { h: 'Document', items: [F('pdf', 'PDF', 'Looks the same everywhere', 'pdf', 2.2), F('docx', 'Word', 'Editable', 'docx', 1), F('odt', 'OpenDocument', 'For LibreOffice', 'odt', .9, 'ODT'), F('rtf', 'RTF', 'Opens in any editor', 'rtf', 1.4), F('txt', 'Plain text', 'Only the words', 'txt', .1, 'Text'), F('html', 'HTML', 'A web page', 'html', 1.2)] },
+  ];
+  if (m === 'merge') return [{ h: 'Document', items: [F('merge', 'Merge into one PDF', 'Pictures and pages in one file', 'pdf', 1.02, 'One PDF')] }];
+  return [{ h: '', items: [] }];
+}
+const flat = st => formats(st).flatMap(g => g.items);
+const fmtOf = st => flat(st).find(f => f.id === st.fmt) || flat(st)[0];
+const extOf = n => n.split('.').pop().toLowerCase();
+const baseOf = n => n.replace(/\.[^.]+$/, '');
+function defFmt(ids) {
+  const m = mode(ids), e = extOf(FILES[ids[0]].name);
+  return { image: ids.every(id => extOf(FILES[id].name) === 'jpg') ? 'png' : 'jpg', video: e === 'mp4' ? 'mov' : 'mp4', audio: e === 'm4a' ? 'mp3' : 'm4a', media: 'mp3', pdf: 'compress', document: 'pdf', merge: 'merge' }[m];
+}
+function extras(st) {
+  const m = mode(st.files);
+  if (m === 'image') return { sizes: [['orig', 'Original'], ['4k', '4K'], ['hd', 'Full HD'], ['half', 'Half']], toggles: [['small', 'Reduce file size'], ['strip', 'Remove location and camera data']] };
+  if (m === 'video') return { sizes: [['orig', 'Original'], ['1080', '1080p'], ['720', '720p'], ['480', '480p']], toggles: [['small', 'Reduce file size'], ['mute', 'Remove sound']] };
+  if (m === 'audio' || m === 'media') return { sizes: null, toggles: [['small', 'Reduce file size']] };
+  return null;
+}
+const optAt = () => C('optionsAt') === 'inmenu' && !['menu', 'chips'].includes(C('picker')) ? 'button' : C('optionsAt');
+function fmtSize(b) { if (b >= 1e9) return (b / 1e9).toFixed(1) + ' GB'; if (b >= 1e6) return (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' MB'; return Math.max(1, Math.round(b / 1e3)) + ' KB'; }
+function thingOf(f) { const e = extOf(f.name); return { name: f.name, kind: f.kind, art: f.art, ext: e, type: EXT_TYPE[e] || 'File', size: f.size, info: f.info, dur: f.kind === 'video' ? f.info : null }; }
+function inThing(st) {
+  const fs = st.files.map(id => FILES[id]);
+  if (fs.length === 1) return thingOf(fs[0]);
+  const exts = [...new Set(fs.map(f => extOf(f.name).toUpperCase()))].sort();
+  return { name: `${fs.length} ${NOUN[mode(st.files)] || 'files'}`, kind: fs[0].kind, art: fs[0].art, ext: '', type: exts.join(', '), size: fs.reduce((a, f) => a + f.size, 0), info: '' };
+}
+function out(st) {
+  const fs = st.files.map(id => FILES[id]), f0 = fs[0], fm = fmtOf(st), m = mode(st.files), n = fs.length;
+  const total = fs.reduce((a, f) => a + f.size, 0), base = baseOf(f0.name);
+  const k = (st.small ? .6 : 1) * ({ orig: 1, '4k': .8, hd: .45, half: .3, 1080: .7, 720: .4, 480: .22 }[st.size || 'orig'] || 1);
+  const ext = fm.ext, kind = KIND_OF[ext] || 'document';
+  let name, size = total * fm.r * k;
+  if (fm.id === 'merge') { name = 'Combined.pdf'; size = total * 1.02; }
+  else if (m === 'pdf') name = { compress: `${base} (smaller).pdf`, compress2: `${base} (much smaller).pdf`, split: `${base}, 12 pages`, halves: `${base} (halves).pdf`, pick: `${base} (pages).pdf`, jpg: `${base}, 12 images`, png: `${base}, 12 images`, docx: `${base}.docx`, txt: `${base}.txt` }[fm.id];
+  else name = n > 1 ? `${n} ${kind === 'pdf' ? 'PDFs' : NOUN[kind] || 'files'}` : `${base}.${ext}`;
+  const art = (kind === 'image' || kind === 'video') && (f0.kind === 'image' || f0.kind === 'video') ? f0.art : null;
+  return { name, ext, kind, art, size, type: EXT_TYPE[ext] || 'File', dur: kind === 'video' ? f0.info : null, info: '' };
+}
+function load(ids) { return { step: 'ready', files: ids.slice(), fmt: defFmt(ids), size: 'orig', small: false, strip: false, mute: false, menu: false, pages: '', p: 0 }; }
+function stateFor(sc) {
+  const E = { step: 'empty', files: [], menu: false, p: 0 };
+  switch (sc) {
+    case 'over': return { ...E, over: true, dragName: 'Sunset.jpg' };
+    case 'refused': return { ...E, no: true, noMsg: 'These files can’t be converted together.' };
+    case 'ready': return load(['sunset']);
+    case 'menu': return { ...load(['sunset']), menu: C('picker') === 'type' ? 'type' : 'fmt' };
+    case 'options': { const s = load(['sunset']); s.strip = true; s.menu = optAt() === 'inmenu' ? 'fmt' : optAt() === 'button' ? 'opts' : false; return s; }
+    case 'multi': return load(['beach', 'harbour', 'market']);
+    case 'video': return load(['holiday']);
+    case 'pdf': return { ...load(['lease']), fmt: 'pick', pages: '1-3, 8' };
+    case 'converting': return { ...load(['sunset']), step: 'converting', p: 42, frozen: true, dur: DUR.image };
+    case 'done': return { ...load(['sunset']), step: 'done', p: 100 };
+    case 'error': return { ...load(['holiday']), step: 'error' };
+  }
+  return E;
+}
+const fresh = () => stateFor(S.scene);
+
+// ================= pictures and icons =================
+const ART = {
+  sunset: '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2A57"/><stop offset=".55" stop-color="#C66A7C"/><stop offset="1" stop-color="#F3B57E"/></linearGradient></defs><rect width="160" height="120" fill="url(#a-sun)"/><circle cx="104" cy="76" r="13" fill="#FFE1B3"/><path d="M0 84 34 60l24 16 28-24 32 26 22-12 20 10v44H0z" fill="#3D2D50"/><path d="M0 100l40-14 36 12 36-12 48 14v20H0z" fill="#221A31"/></svg>',
+  beach: '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a-bea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FC2DF"/><stop offset="1" stop-color="#E4F2F5"/></linearGradient></defs><rect width="160" height="120" fill="url(#a-bea)"/><circle cx="38" cy="30" r="9" fill="#FFF6D8"/><rect y="64" width="160" height="20" fill="#2A88A3"/><path d="M0 82c30-6 60 4 90-2s50-4 70 0v40H0z" fill="#E6D2A6"/></svg>',
+  harbour: '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a-har" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F5F94"/><stop offset="1" stop-color="#A4BCDB"/></linearGradient></defs><rect width="160" height="120" fill="url(#a-har)"/><rect y="80" width="160" height="40" fill="#20406B"/><path d="M28 80h36l-6 9H34z" fill="#EDEAE3"/><path d="M46 79V44l14 32H46z" fill="#EDEAE3"/><path d="M98 80h26l-4 7h-18z" fill="#EDEAE3"/><path d="M110 79V56l10 20h-10z" fill="#EDEAE3"/></svg>',
+  market: '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><rect width="160" height="120" fill="#E8A35B"/><g fill="#C4473A"><rect x="0" width="20" height="26"/><rect x="40" width="20" height="26"/><rect x="80" width="20" height="26"/><rect x="120" width="20" height="26"/></g><g fill="#F4E6CC"><rect x="20" width="20" height="26"/><rect x="60" width="20" height="26"/><rect x="100" width="20" height="26"/><rect x="140" width="20" height="26"/></g><rect y="26" width="160" height="6" fill="#8A3A2E"/><g><circle cx="20" cy="90" r="9" fill="#F2C14B"/><circle cx="42" cy="90" r="9" fill="#86A84A"/><circle cx="64" cy="90" r="9" fill="#D9533F"/><circle cx="86" cy="90" r="9" fill="#F2C14B"/><circle cx="108" cy="90" r="9" fill="#86A84A"/><circle cx="130" cy="90" r="9" fill="#D9533F"/><circle cx="152" cy="90" r="9" fill="#F2C14B"/></g><rect y="98" width="160" height="22" fill="#6B4A33"/></svg>',
+  sea: '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86BCE0"/><stop offset="1" stop-color="#D6EAF5"/></linearGradient></defs><rect width="160" height="120" fill="url(#a-sea)"/><rect y="62" width="160" height="58" fill="#1E5E8B"/><path d="M0 78c20-5 40 5 60 0s40-5 60 0 30 4 40 1M0 96c22-5 42 5 64 0s42-5 64 0 22 3 32 1" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none"/></svg>',
+};
+function waveSVG() {
+  let b = '';
+  for (let i = 0; i < 30; i++) { const hh = 10 + Math.abs(Math.sin(i * 1.7) * 30 + Math.sin(i * .6) * 16); b += `<rect x="${(14 + i * 4.5).toFixed(1)}" y="${(60 - hh / 2).toFixed(1)}" width="2.4" height="${hh.toFixed(1)}" rx="1.2"/>`; }
+  return `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice"><rect width="160" height="120" style="fill:var(--surface)"/><g style="fill:var(--fg2)">${b}</g></svg>`;
+}
+function pageSVG(pdf) {
+  let l = '';
+  for (let i = 0; i < 9; i++) l += `<rect x="12" y="${(pdf ? 32 : 16) + i * 9}" width="${i % 4 === 3 ? 40 : 66}" height="3" rx="1.5" fill="#D2D2D6"/>`;
+  return `<svg viewBox="0 0 90 120" preserveAspectRatio="xMidYMid slice"><rect width="90" height="120" fill="#FFFFFF"/>${pdf ? '<rect x="12" y="14" width="44" height="7" rx="2" fill="#3A3A40"/>' : ''}${l}</svg>`;
+}
+const artOf = t => t.art ? ART[t.art] : t.kind === 'audio' ? waveSVG() : pageSVG(t.kind === 'pdf' || t.ext === 'pdf');
+const sv = (d, w = 14, vb = 16, sw = 1.5) => `<svg width="${w}" height="${w}" viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICON = {
+  updown: sv('<path d="M5.5 6 8 3.5 10.5 6M5.5 10 8 12.5 10.5 10"/>', 12),
+  check: sv('<path d="M3.5 8.5l3 3 6-7"/>', 14, 16, 1.75),
+  sliders: sv('<path d="M2.5 5h11M2.5 11h11M6 3v4M10 9v4"/>', 14),
+  arrow: sv('<path d="M3 8h10M9 4l4 4-4 4"/>', 14),
+  xcirc: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.5" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="var(--bg)" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  alert: sv('<circle cx="8" cy="8" r="6.25"/><path d="M8 5v3.5M8 11h.01"/>', 32, 16, 1.1),
+};
+const MARK = (() => { let r = ''; const X = [139.6, 266.3, 392.9], Y = [139.6, 266.3, 392.9, 519.6, 646.3, 772.9]; X.forEach((x, c) => Y.forEach((y, i) => { if (c === 0 && (i === 0 || i === 5)) return; r += `<rect x="${x}" y="${y}" width="111.5" height="111.5" rx="25.3"/>`; })); return `<svg viewBox="100 100 824 824" fill="currentColor">${r}<path d="M519.6 132A380 380 0 0 1 519.6 892Z"/></svg>`; })();
+const GLYPH = {
+  tray: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4.5v15M10.5 14 16 19.5 21.5 14"/><path d="M4.5 19.5v4a3 3 0 0 0 3 3h17a3 3 0 0 0 3-3v-4"/></svg>',
+  mark: MARK,
+  stack: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5h8.5l5 5v14"/><path d="M7 8.5h10.5l4.5 4.5v14.5H7z"/><path d="M17.5 8.5V13H22"/></svg>',
+};
+const GLY = {
+  image: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><rect x="6" y="10" width="36" height="28" rx="4"/><circle cx="31" cy="19" r="3"/><path d="M6 32l11-10 10 9 5-4 10 8"/></svg>',
+  video: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><rect x="6" y="12" width="36" height="24" rx="4"/><path d="M21 19l9 5-9 5z"/></svg>',
+  audio: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M10 20v8M15 15v18M20 10v28M25 17v14M30 12v24M35 18v12M40 22v4"/></svg>',
+  pdf: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="M12 6h16l9 9v27H12z"/><path d="M28 6v9h9"/><path d="M17 24h15M17 30h15M17 36h9"/></svg>',
+};
+GLY.document = GLY.pdf;
+function deskIcon(id) {
+  const th = (a, w = 48, h = 36) => `<div class="dth" style="width:${w}px;height:${h}px">${ART[a]}</div>`;
+  const doc = l => `<div class="ddoc">${l}</div>`;
+  switch (id) {
+    case 'sunset': return th('sunset');
+    case 'photos': return `<div class="dstack">${th('market', 38, 28)}${th('harbour', 38, 28)}${th('beach', 38, 28)}</div>`;
+    case 'holiday': return th('sea', 52, 30);
+    case 'interview': return doc('M4A');
+    case 'lease': return doc('PDF');
+    case 'notes': return doc('DOCX');
+    case 'mixed': return `<div class="dstack">${th('sunset', 38, 28)}${th('sea', 38, 28)}${th('beach', 38, 28)}</div>`;
+    case 'folder': return '<div class="dfold"></div>';
+  }
+  return '';
+}
+
+// ================= the app =================
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const winWH = () => C('win').split('x').map(Number);
+const liveScene = () => S.scene !== 'map' && S.scene !== 'system';
+function deskClass() {
+  return ['lay-' + C('layout'), pal().dark ? 'dark' : 'light', isApple() ? 'sys-apple' : 'sys-horion', C('system') === 'appleReg' ? 'ctl-regular' : '', 'rowline-' + C('rowLine'), 'plate-' + C('plate'), 'motif-' + C('motif'), 'edge-' + C('edge'), 'pri-' + C('primary'), 'prog-' + (appleProg() ? 'apple' : C('progress')), appleProg() ? 'ap-' + appleProg() : '', 'dov-' + C('dragOver'), 'ref-' + C('refused'), 'motion-' + C('motion'), 'font-' + C('font'), 'tog-' + C('toggle'), 'rad-' + C('radius')].join(' ');
+}
+function applyTokens() {
+  const ap = isApple(), L = pal(), reg = C('system') === 'appleReg';
+  const R = ap ? (reg ? [4, 5, 10] : [4, 6, 10]) : RADII[C('radius')], T = ap ? [15, 13, 11] : TYPES[C('scale')], Fn = ap ? [SF, SF] : FONTS[C('font')];
+  const v = { bg: L.bg, surface: L.surface, raised: L.raised, 'raised-hover': L.raisedHover, pop: L.pop, 'pop-hover': L.popHover, hover: L.hover, selected: L.selected, fg1: L.fg1, fg2: L.fg2, fg3: L.fg3, fg4: L.fg4, hair: L.hair, hairS: L.hairS, cap: L.cap, focus: L.focus, ink: ap ? L.acc : L.fg1, bg0: ap ? '#FFFFFF' : L.bg, 'desk-a': L.deskA, 'desk-b': L.deskB, 'desk-fg': L.deskFg, 'win-edge': L.winEdge, shadow: L.shadow,
+    acc: L.acc || L.fg1, 'on-acc': L.onAcc || L.bg, ok: L.ok || L.fg1, field: L.field || L.raised, 'seg-track': L.segTrack || L.surface, 'seg-on': L.segOn || L.fg1, 'btn-shadow': L.btnShadow || 'none', 'acc-shadow': L.accShadow || 'none',
+    r1: R[0] + 'px', r2: R[1] + 'px', r3: R[2] + 'px', fs1: T[0] + 'px', fs2: T[1] + 'px', fs3: T[2] + 'px', h: ap ? (reg ? '22px' : '28px') : '30px', dur: MOTION[C('motion')] + 'ms', font: Fn[0], mono: Fn[1] };
+  for (const k in v) desk.style.setProperty('--' + k, v[k]);
+}
+const PX = { l: 120, m: 88, s: 64, xs: 40, row: 18 };
+function dims(t, h) { if (!t.art && t.kind !== 'audio') return [Math.round(h * .75), h]; if (t.kind === 'video') return [Math.round(h * 1.5), Math.round(h * .84)]; return [Math.round(h * 4 / 3), h]; }
+function visualOf(t, sz, badge = '') {
+  const v = C('fileView'), h = PX[sz];
+  if (sz !== 'row' && v === 'glyph') return `<div class="gl" style="width:${Math.round(h * .62)}px;height:${Math.round(h * .62)}px">${GLY[t.kind] || GLY.pdf}${badge}</div>`;
+  if (sz !== 'row' && v === 'ext') return `<div class="ext num" style="font-size:${Math.round(h * .34)}px">${esc((t.ext || t.type.split(/[ ,]/)[0]).toUpperCase())}${badge}</div>`;
+  const [w, hh] = dims(t, h);
+  return `<div class="pvw"><div class="pv ${v === 'grey' ? 'grey' : ''}" style="width:${w}px;height:${hh}px">${artOf(t)}${t.kind === 'video' && t.dur && sz !== 'row' && sz !== 'xs' ? `<span class="dur num">${t.dur}</span>` : ''}</div>${badge}</div>`;
+}
+function namesHTML(t) {
+  const n = C('name'), base = t.ext ? t.name.slice(0, -(t.ext.length + 1)) : t.name;
+  if (n === 'nameonly') return `<div class="nms"><div class="t1 nm">${esc(t.name)}</div></div>`;
+  if (n === 'ext') return `<div class="nms"><div class="t1 nm">${esc(base)}${t.ext ? `<span class="dim">.${t.ext}</span>` : ''}</div><div class="t3 num">${fmtSize(t.size)}${t.info ? ' · ' + esc(t.info) : ''}</div></div>`;
+  if (n === 'type') return `<div class="nms"><div class="t1 nm">${esc(t.type)}</div><div class="t3 num">${fmtSize(t.size)}</div></div>`;
+  return `<div class="nms"><div class="t1 nm">${esc(t.name)}</div><div class="t3 num">${esc(t.type)} · ${fmtSize(t.size)}</div></div>`;
+}
+function multiVis(st, sz) {
+  const fs = st.files.map(id => FILES[id]), m = C('multi'), v = C('fileView'), n = fs.length;
+  const badge = `<span class="badge num">${n}</span>`;
+  if (v === 'glyph' || v === 'ext' || m === 'count') return visualOf(thingOf(fs[0]), sz, badge);
+  if (m === 'grid') return `<div class="mgr">${fs.map(f => visualOf(thingOf(f), sz === 'l' ? 's' : 'xs')).join('')}</div>`;
+  if (m === 'list') return `<div class="mls">${fs.map(f => `<div class="mlr">${visualOf(thingOf(f), 'row')}<span class="nm">${esc(f.name)}</span><span class="t4 num">${fmtSize(f.size)}</span></div>`).join('')}</div>`;
+  const h = PX[sz === 'l' ? 'm' : 's'], w = Math.round(h * 4 / 3), step = 14;
+  return `<div class="fan" style="width:${w + 2 * step}px;height:${h + 12}px">${fs.map((f, i) => `<div class="fi" style="left:${i * step}px;top:${(n - 1 - i) * 6}px">${visualOf(thingOf(f), sz === 'l' ? 'm' : 's')}</div>`).join('')}</div>`;
+}
+function fileVis(st, sz) { return st.files.length > 1 ? multiVis(st, sz) : visualOf(thingOf(FILES[st.files[0]]), sz); }
+function toggleHTML(v, l, on) {
+  const ts = C('toggle');
+  return `<button class="tg tg-${ts} ${on ? 'on' : ''}" data-a="tog" data-v="${v}">${ts === 'checkbox' ? `<span class="cb-i">${ICON.check}</span>` : ''}<span class="tl-l">${l}</span>${ts === 'switch' ? '<span class="sw-i"></span>' : ''}</button>`;
+}
+function optsInner(st) {
+  const x = extras(st); if (!x) return '';
+  let h = '';
+  if (x.sizes) h += `<div class="og"><div class="t4 ol">Size</div><div class="seg sm">${x.sizes.map(([v, l]) => `<button class="sg ${st.size === v ? 'on' : ''}" data-a="size" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+  return h + `<div class="ogt">${x.toggles.map(([v, l]) => toggleHTML(v, l, !!st[v])).join('')}</div>`;
+}
+const fresh_ = st => st.menuFresh ? 'fresh' : '';
+function menuItems(st, list, ms) {
+  return list.map(f => `<button class="mi ${f.id === st.fmt ? 'on' : ''}" data-a="fmt" data-v="${f.id}"><span class="ck">${ICON.check}</span><span class="${C('font') === 'mono' && f.label.length < 6 ? 'num' : ''}">${esc(f.label)}</span>${ms === 'hints' ? `<span class="hint">${esc(f.hint)}</span>` : ''}</button>`).join('');
+}
+function fmtMenu(st, dir) {
+  const ms = C('menuStyle'), groups = formats(st);
+  let h = '';
+  if (ms === 'grid') h = groups.map(g => `<div class="ml">${esc(g.h)}</div><div class="mgrid">${g.items.map(f => `<button class="tile sm num ${f.id === st.fmt ? 'on' : ''}" data-a="fmt" data-v="${f.id}">${esc(f.short)}</button>`).join('')}</div>`).join('');
+  else h = groups.map((g, i) => `${ms === 'grouped' ? `<div class="ml">${esc(g.h)}</div>` : i ? '<div class="msep"></div>' : ''}${menuItems(st, g.items, ms)}`).join('');
+  if (optAt() === 'inmenu' && extras(st)) h += `<div class="msep"></div>${ms === 'grouped' ? '<div class="ml">Options</div>' : ''}${optsInner(st)}`;
+  return `<div class="menu ${dir} ${ms === 'hints' ? 'wide' : ''} ${ms === 'grid' ? 'gridm' : ''} ${fresh_(st)}" data-area="menu">${h}</div>`;
+}
+function matches(st) { const q = (st.q || '').trim().toLowerCase(); return flat(st).filter(f => !q || f.label.toLowerCase().includes(q) || f.ext.includes(q) || f.id.includes(q)); }
+function suggMenu(st, dir) {
+  const list = matches(st);
+  return `<div class="menu ${dir} ${C('menuStyle') === 'hints' ? 'wide' : ''}" data-area="menu">${list.length ? menuItems(st, list, C('menuStyle') === 'hints' ? 'hints' : 'plain') : `<div class="ml">No format called “${esc(st.q)}”</div>`}</div>`;
+}
+function pickerHTML(st, dir, where) {
+  const p = C('picker'), fm = fmtOf(st), mono = C('font') === 'mono' && fm.label.length < 6 ? 'num' : '';
+  if (p === 'chips') {
+    const all = flat(st), top = all.slice(0, where === 'split' ? 3 : 4);
+    if (!top.some(f => f.id === fm.id)) top[top.length - 1] = fm;
+    return `<div class="anchor"><div class="seg">${top.map(f => `<button class="sg num ${f.id === fm.id ? 'on' : ''}" data-a="fmt" data-v="${f.id}">${esc(f.short)}</button>`).join('')}${all.length > top.length ? `<button class="sg" data-a="fmtmenu">More</button>` : ''}</div>${st.menu === 'fmt' ? fmtMenu(st, dir) : ''}</div>`;
+  }
+  if (p === 'tiles') return `<div class="tiles">${flat(st).map(f => `<button class="tile num ${f.id === fm.id ? 'on' : ''}" data-a="fmt" data-v="${f.id}">${esc(f.short)}</button>`).join('')}</div>`;
+  if (p === 'type') return `<div class="anchor"><input class="field" data-in="fmt" data-dir="${dir}" placeholder="Format, e.g. png" value="${esc(st.menu === 'type' ? (st.q || '') : fm.label)}">${st.menu === 'type' ? suggMenu(st, dir) : ''}</div>`;
+  if (where === 'sentence') return `<span class="anchor"><button class="pill" data-a="fmtmenu"><span class="${mono}">${esc(fm.label)}</span>${ICON.updown}</button>${st.menu === 'fmt' ? fmtMenu(st, 'down mid') : ''}</span>`;
+  return `<div class="anchor"><button class="btn mb" data-a="fmtmenu"><span class="${mono}">${esc(fm.label)}</span>${ICON.updown}</button>${st.menu === 'fmt' ? fmtMenu(st, dir) : ''}</div>`;
+}
+function optBtn(st) {
+  if (optAt() !== 'button' || !extras(st)) return '';
+  return `<div class="anchor"><button class="btn" data-a="optmenu">${ICON.sliders}<span>Options</span></button>${st.menu === 'opts' ? `<div class="menu opts up ${fresh_(st)}" data-area="menu">${optsInner(st)}</div>` : ''}</div>`;
+}
+const pagesField = st => st.fmt === 'pick' ? `<input class="field pages num" data-in="pages" placeholder="Pages, e.g. 1-3, 5, 8-" value="${esc(st.pages)}">` : '';
+const inlineOpts = st => optAt() === 'inline' && extras(st) ? `<div class="inl">${optsInner(st)}</div>` : '';
+function convertBtn(st) { const n = st.files.length; return `<button class="btn pri cv" data-a="convert"><span class="lbl">${n > 1 && fmtOf(st).id !== 'merge' ? `Convert ${n}` : 'Convert'}</span><span class="cap k">↩</span><span class="ar">${ICON.arrow}</span></button>`; }
+function leftText(st) { const s = Math.max(1, Math.ceil((1 - st.p / 100) * (st.dur || 3000) / 1000)); return `about ${s} s left`; }
+
+// The parts every layout uses: the start, the file, converting, done, error, and the row.
+function emptyPC(k, st) {
+  const g = C('glyph'), et = C('emptyText');
+  const [t, sub] = { drop: ['Drop files here', 'Images, videos, audio, PDFs and documents'], convert: ['Drop a file to convert it', 'Or click to choose one'], anything: ['Drop anything', 'Image · Video · Audio · PDF · Document'] }[et];
+  return `<div class="pc" data-k="${k}" data-centred>${g === 'none' ? '' : `<div class="glyph">${GLYPH[g]}</div>`}<div class="sw t1"><span class="s-idle">${t}</span><span class="s-over">Release to add</span><span class="s-no">Apples and oranges</span></div><div class="sw t3"><span class="s-idle">${sub}</span><span class="s-over" data-dragname>${esc(st.dragName || 'Sunset.jpg')}</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div></div>`;
+}
+function readyPC(st, k, where) {
+  const tiles = C('picker') === 'tiles', crowd = tiles || (optAt() === 'inline' && extras(st)) || st.fmt === 'pick';
+  let h = fileVis(st, crowd ? 'm' : 'l') + namesHTML(inThing(st));
+  if (tiles) h += pickerHTML(st, 'down', where);
+  return `<div class="pc" data-k="${k}" data-centred>${h}${inlineOpts(st)}${pagesField(st)}</div>`;
+}
+function applePC(st, k, sz, names) {
+  const v = appleProg(), vis = fileVis(st, sz);
+  let h;
+  if (v === 'download') h = `<div class="dlw dl-on">${vis}<button class="dl" data-a="stop" title="Stop"><svg viewBox="0 0 44 44"><circle class="bgc" cx="22" cy="22" r="19"/><circle class="fgc" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg><i></i></button></div>${names}`;
+  else if (v === 'pie') h = `<div class="dlw">${vis}<span class="pie"></span></div>${names}`;
+  else if (v === 'develop') h = `<div class="dlw dev">${vis}<div class="devc">${vis}</div></div>${names}`;
+  else if (v === 'spinner') h = `<div class="spin">${Array.from({ length: 12 }, (_, i) => `<i style="transform:rotate(${i * 30}deg);opacity:${(1 - ((12 - i) % 12) / 12 * .85).toFixed(2)}"></i>`).join('')}</div>${names}`;
+  else if (v === 'bar') h = `${vis}${names}<div class="pbar"><i></i></div>`;
+  else h = vis + names;
+  return `<div class="pc" data-k="${k}" data-centred>${h}</div>`;
+}
+function convPC(st, k, sz, title) {
+  const p = C('progress'), o = out(st), it = inThing(st);
+  const names = title || `<div class="nms"><div class="t1 nm">${esc(it.name)}</div><div class="t3 nm">→ ${esc(o.name)}</div></div>`;
+  if (appleProg()) return applePC(st, k, sz, names);
+  const px = () => `<div class="pxs">${Array.from({ length: 20 }, (_, i) => `<i class="${i < Math.round(st.p / 5) ? 'on' : ''}"></i>`).join('')}</div>`;
+  let h;
+  if (p === 'ring') h = `<div class="ringw"><svg width="64" height="64" viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="28"/><circle class="fgc" cx="32" cy="32" r="28" transform="rotate(-90 32 32)"/></svg><div class="t3 num"><span><span data-pct>${Math.floor(st.p)}</span> %</span></div></div>${names}`;
+  else if (p === 'number') h = `<div class="bignum num"><span data-pct>${Math.floor(st.p)}</span><small>%</small></div>${names}<div class="pbar"><i></i></div>`;
+  else h = fileVis(st, sz) + names + (p === 'bar' ? '<div class="pbar"><i></i></div>' : p === 'pixels' ? px() : '');
+  return `<div class="pc" data-k="${k}" data-centred>${h}</div>`;
+}
+function donePC(st, k, sz) {
+  const d = C('done'), o = out(st), it = inThing(st);
+  let h;
+  if (d === 'pair') { const small = sz === 'l' ? 's' : 'xs'; const ch = Math.round((o.size / it.size - 1) * 100); h = `<div class="pair">${st.files.length > 1 ? multiVis(st, small) : visualOf(it, small)}${ICON.arrow}${visualOf(o, small)}</div><div class="nms"><div class="t1 nm">${esc(o.name)}</div><div class="t3 num">${fmtSize(it.size)} → ${fmtSize(o.size)} · ${ch > 0 ? '+' : '−'}${Math.abs(ch)} %</div></div>`; }
+  else if (d === 'message') h = `<div class="okc">${ICON.check}</div><div class="nms"><div class="t1 nm">Saved ${esc(o.name)}</div><div class="t3">Next to the original</div></div>`;
+  else h = visualOf(o, sz, `<span class="badge">${ICON.check}</span>`) + namesHTML(o);
+  return `<div class="pc" data-k="${k}" data-centred>${h}</div>`;
+}
+function errorPC(st, k) { const it = inThing(st); return `<div class="pc" data-k="${k}" data-centred><div class="erri">${ICON.alert}</div><div class="nms"><div class="t1 nm">Couldn’t convert ${esc(it.name)}</div><div class="t3">The file seems to be damaged.</div></div></div>`; }
+function row(st) {
+  const s = st.step, lay = C('layout');
+  let h;
+  if (s === 'empty') h = `<div class="ctx sw"><span class="s-idle">Or right-click files in Finder</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div><button class="btn" data-a="open">Open…</button>`;
+  else if (s === 'ready') { const inRow = (lay === 'stage' || lay === 'bleed') && C('picker') !== 'tiles'; h = `${inRow ? pickerHTML(st, 'up', 'row') : ''}${optBtn(st)}<div class="ctx"></div>${convertBtn(st)}`; }
+  else if (s === 'converting' && appleProg() === 'finder') h = `<div class="ctx aprow"><div class="t4 nm">Converting to ${esc(fmtOf(st).label)}…</div><div class="pbar"><i></i></div><div class="t4 num"><span data-done>${fmtSize(inThing(st).size * st.p / 100)}</span> of ${fmtSize(inThing(st).size)} · <span data-left>${leftText(st)}</span></div></div><button class="xbtn" data-a="stop" title="Stop">${ICON.xcirc}</button>`;
+  else if (s === 'converting' && appleProg() === 'download') h = `<div class="ctx num">Converting… <span data-pct>${Math.floor(st.p)}</span> % · <span data-left>${leftText(st)}</span></div>`;
+  else if (s === 'converting') h = `<div class="ctx num">Converting… <span data-pct>${Math.floor(st.p)}</span> % · <span data-left>${leftText(st)}</span></div><button class="btn quiet" data-a="stop">Stop</button>`;
+  else if (s === 'done') h = `<div class="ctx">${C('done') === 'message' ? '' : 'Saved next to the original'}</div><button class="btn quiet" data-a="again">Convert another</button><button class="btn pri" data-a="reveal"><span class="lbl">Show in Finder</span></button>`;
+  else h = `<div class="ctx"></div><button class="btn quiet" data-a="other">Choose another format</button><button class="btn pri" data-a="retry"><span class="lbl">Try again</span></button>`;
+  return `<div class="row" data-k="row" data-area="row">${h}</div>`;
+}
+
+// The four layouts.
+function layStage(st, canvas) {
+  const s = st.step, pc = s === 'empty' ? emptyPC('a', st) : s === 'ready' ? readyPC(st, 'a', 'stage') : s === 'converting' ? convPC(st, 'a', 'l') : s === 'done' ? donePC(st, 'a', 'l') : errorPC(st, 'a');
+  return `<div class="plate mo drop ${canvas ? 'canvas' : ''} ${s === 'converting' ? 'prog' : ''}" ${s === 'empty' ? 'data-a="open"' : ''}>${pc}</div>${row(st)}`;
+}
+function laySplit(st) {
+  const s = st.step, o = s === 'empty' ? null : out(st);
+  const left = s === 'empty' ? emptyPC('a', st) : `<div class="pc" data-k="a" data-centred>${fileVis(st, 'm')}${namesHTML(inThing(st))}</div>`;
+  let right;
+  if (s === 'empty') right = '<div class="pc" data-k="b" data-centred><div class="ph"></div><div class="t3">The new file appears here</div></div>';
+  else if (s === 'ready') { const crowd = C('picker') === 'tiles' || (optAt() === 'inline' && extras(st)) || st.fmt === 'pick'; right = `<div class="pc" data-k="b" data-centred>${visualOf(o, crowd ? 's' : 'm')}${namesHTML({ ...o, size: o.size })}${pickerHTML(st, 'down', 'split')}${inlineOpts(st)}${pagesField(st)}</div>`; }
+  else if (s === 'converting') right = convPC(st, 'b', 'm', `<div class="nms"><div class="t1 nm">${esc(o.name)}</div><div class="t3">Converting…</div></div>`).split(fileVis(st, 'm')).join(visualOf(o, 'm'));
+  else if (s === 'done') right = donePC(st, 'b', 'm');
+  else right = errorPC(st, 'b');
+  return `<div class="split"><div class="plate mo drop" ${s === 'empty' ? 'data-a="open"' : ''}>${left}</div><div class="arr">${ICON.arrow}</div><div class="plate mo ${s === 'converting' ? 'prog' : ''}">${right}</div></div>${row(st)}`;
+}
+function laySentence(st) {
+  const s = st.step;
+  if (s !== 'ready' && s !== 'converting') return layStage(st);
+  const it = inThing(st), fm = fmtOf(st);
+  const name = `<span class="pill"><span>${esc(C('name') === 'type' ? it.type : it.name)}</span></span>`;
+  let pc;
+  if (s === 'ready') {
+    const pk = C('picker');
+    pc = `<div class="pc" data-k="a" data-centred>${fileVis(st, 's')}<div class="sent t1">Convert ${name} to ${pk === 'menu' ? pickerHTML(st, 'down', 'sentence') : `<span class="pill"><span>${esc(fm.label)}</span></span>`}</div>${pk !== 'menu' ? pickerHTML(st, 'down', 'sentence') : ''}${inlineOpts(st)}${pagesField(st)}</div>`;
+  } else pc = convPC(st, 'a', 's', `<div class="sent t1">Converting ${name} to <span class="pill"><span>${esc(fm.label)}</span></span></div>`);
+  return `<div class="plate mo drop ${s === 'converting' ? 'prog' : ''}">${pc}</div>${row(st)}`;
+}
+function stepIdx(st) { return { empty: 0, ready: 1, converting: 2, error: 2, done: 3 }[st.step]; }
+function stepsHTML(st) {
+  const s = C('steps'), i = stepIdx(st), cls = j => j < i ? 'done' : j === i ? 'on' : '';
+  if (s === 'dots') return `<div class="stp dots">${[0, 1, 2].map(j => `<i class="${cls(j)}"></i>`).join('')}</div>`;
+  if (s === 'bar') return `<div class="stp bar">${[0, 1, 2].map(j => `<i class="${cls(j)}"></i>`).join('')}</div>`;
+  if (s === 'words') return `<div class="stp words">${['Drop', 'Format', 'Convert'].map((w, j) => `<span class="${cls(j)}">${w}</span>`).join('<span class="sep">·</span>')}</div>`;
+  return '';
+}
+function stepTitle(st) { return st.step === 'ready' ? `${inThing(st).name} → ${fmtOf(st).label}` : st.step === 'converting' ? 'Converting…' : st.step === 'done' ? 'Done' : st.step === 'error' ? 'Couldn’t convert' : 'Isomer'; }
+function winHTML(st, o = {}) {
+  const [W, H] = winWH(), lay = C('layout');
+  const body = lay === 'split' ? laySplit(st) : lay === 'sentence' ? laySentence(st) : layStage(st, lay === 'bleed');
+  const title = C('chrome') === 'hidden' ? '' : C('chrome') === 'app' ? 'Isomer' : stepTitle(st);
+  const pos = o.mini ? '' : `left:${o.x}px;top:${o.y}px;`;
+  return `<div class="win ${o.mini ? 'mini' : 'live'} st-${st.step} ${st.over ? 'over' : ''} ${st.no ? 'no' : ''}" style="${pos}width:${W}px;height:${H}px;--winH:${H}px;${o.mini ? `--p:${st.p || 0};` : ''}"><div class="tb"><div class="tl" data-os><i></i><i></i><i></i></div>${title ? `<div class="ttl">${esc(title)}</div>` : ''}${stepsHTML(st)}</div><div class="body" data-area="window">${body}</div></div>`;
+}
+function deskWH() { return [parseFloat(desk.style.width) || DESK.w, parseFloat(desk.style.height) || DESK.h]; }
+function desktop(files) {
+  return `<div class="dt" data-os>${files ? `<div class="dfiles">${ITEMS.map(([id, label]) => `<div class="dfile" draggable="true" data-a="drop" data-v="${id}"><div class="di">${deskIcon(id)}</div><span>${esc(label)}</span></div>`).join('')}</div><div class="dhint">Drag a file into the window, or click it.</div>` : ''}</div>`;
+}
+const MAP = [['empty', 'Start'], ['over', 'Dragging a file in'], ['ready', 'One photo'], ['menu', 'Format menu'], ['options', 'Options'], ['converting', 'Converting'], ['done', 'Done'], ['error', 'Couldn’t convert'], ['refused', 'Files that don’t go together'], ['multi', 'Three photos'], ['video', 'A video'], ['pdf', 'PDF: choose pages']];
+function mapHTML() {
+  const [W, H] = winWH(), [dw, dh] = deskWH(), cols = 4, rows = 3;
+  const s = Math.min(.5, (dw - 96 - (cols - 1) * 32) / (cols * W), (dh - 56 - 40 - rows * 46) / (rows * H));
+  const cells = MAP.map(([sc, label], i) => `<div class="mcell" data-jump="${sc}"><div class="mlab" data-os><b>${i + 1}</b>${label}</div><div class="mbox" style="width:${Math.round(W * s)}px;height:${Math.round(H * s)}px"><div class="mwin" style="width:${W}px;height:${H}px;transform:scale(${s})">${winHTML(stateFor(sc), { mini: true })}</div></div></div>`).join('');
+  return `<div class="map"><div class="mhead" data-os><b>Every screen of the Isomer window</b>, with your current picks. Click one to open it.<br>The way through: 1 start → 2 drag a file in → 3 the file → 7 converting → 8 done. Side ways: 4 and 5 (choose), 9 (failed), 10 (refused). Other kinds of files: 11 to 12. From Finder, right-click › Convert… opens the window at 3.</div><div class="mgrid2" style="grid-template-columns:repeat(${cols}, ${Math.round(W * s)}px)">${cells}</div></div>`;
+}
+function systemHTML() {
+  const ap = isApple(), L = pal(), R = ap ? (C('system') === 'appleReg' ? [4, 5, 10] : [4, 6, 10]) : RADII[C('radius')], T = ap ? [15, 13, 11] : TYPES[C('scale')], [dw, dh] = deskWH();
+  const toks = [...(ap ? [['accent', 'acc', 'Default button, selection, on, progress'], ['green', 'ok', 'The done check']] : []), ['bg', 'bg', 'Window'], ['surface', 'surface', 'Grey plates, segmented track'], ['raised', 'raised', 'Buttons, fields, pills'], ['pop', 'pop', 'Menus, the options panel'], ['hover', 'hover', 'Hover on ghost buttons'], ['selected', 'selected', 'Switch off, fill progress on grey'], ['fg1', 'fg1', 'Text, Convert, selected'], ['fg2', 'fg2', 'Secondary text, icons'], ['fg3', 'fg3', 'Hints, sizes, labels'], ['fg4', 'fg4', 'Marks, empty steps'], ['hair', 'hair', 'Plate line, row line'], ['hairS', 'hairS', 'Menu edge, button edge'], ['focus', 'focus', 'Focus ring only']];
+  const st = { ...load(['sunset']), strip: true };
+  const x = Math.round((dw - 1080) / 2), y = Math.max(16, Math.round((dh - 680) / 2));
+  return `<div class="sheet" style="left:${x}px;top:${y}px">
+  <div data-area="colours"><section><h3>Colours · ${esc(ap ? L.name : DECISIONS.find(d => d.id === 'look').opts.find(o => o[0] === C('look'))[1])}</h3>${toks.map(([n, k, use]) => `<div class="tok"><i style="background:${L[k]}"></i><span>${n}</span><span class="t4 num" data-centred>${L[k]}</span></div><div class="t4" style="margin:-4px 0 4px 24px">${use}</div>`).join('')}</section></div>
+  <div data-area="type"><section><h3>Type · ${esc(ap || C('font') === 'sf' ? 'SF Pro' : 'Geist')}${!ap && C('font') === 'mono' ? ' + mono figures' : ''}</h3>
+    <div class="trow"><span class="t4 num">${T[0]} · ${ap ? 600 : 500}</span><span class="t1">Drop files here · Sunset.jpg</span></div>
+    <div class="trow"><span class="t4 num">${T[1]} · 400</span><span class="t2">Menus, rows, everything you read</span></div>
+    <div class="trow"><span class="t4 num">${T[1]} · ${ap ? 400 : 500}</span><span style="font-weight:${ap ? 400 : 500}">Buttons and menu buttons</span></div>
+    <div class="trow"><span class="t4 num">${T[1]} · 400</span><span class="t3">Types, sizes, hints: JPEG image · 2.4 MB</span></div>
+    <div class="trow"><span class="t4 num">${T[2]} · 400</span><span class="t4">Menu hints, headings, keys</span></div></section>
+  <section><h3>Shape</h3><div class="shapes" data-centred><div style="border-radius:${R[0]}px"><span class="t4 num">${R[0]}</span></div><div style="border-radius:${R[1]}px"><span class="t4 num">${R[1]}</span></div><div style="border-radius:${R[2]}px"><span class="t4 num">${R[2]}</span></div><span class="t4">rows · buttons · plates and menus</span></div>
+    <div class="trow" style="margin-top:12px"><span class="t4">Heights</span><span class="t2 num">${ap ? `title bar 28 · buttons ${C('system') === 'appleReg' ? 22 : 28} · menu rows 22` : 'title bar 32 · buttons 30 · menu rows 26'}</span></div>
+    <div class="trow"><span class="t4">Spacing</span><span class="spc">${[4, 8, 12, 16, 24].map(n => `<i style="width:${n}px"></i>`).join('')}</span><span class="t4 num" data-centred>4 8 12 16 24</span></div>
+    <div class="trow"><span class="t4">Motion</span><span class="t2 num">${MOTION[C('motion')]} ms step change · 140 ms menus · 120 ms hover</span></div></section>
+  <section><h3>Rules</h3><ul class="rules"><li>Every screen is one plate and one row. The plate shows what is, the row says what is next.</li><li>The row: context left, the action of the step right. One ${ap ? 'blue' : 'white'} button per step.</li><li>The window never changes size. Only content fades.</li><li>${ap ? 'Colour only where macOS puts it: the system blue for the default button, the selection, on-states and progress; green for done.' : 'No colour in the chrome. Colour is the user’s content only (previews).'}</li></ul></section></div>
+  <div data-area="components"><section><h3>Controls</h3><div data-centred class="cgrid"><button class="btn">Open…</button><button class="btn quiet">Stop</button>${convertBtn(st)}<div class="anchor"><button class="btn mb"><span>PNG</span>${ICON.updown}</button></div></div>
+    <div data-centred class="cgrid" style="margin-top:12px"><div class="seg"><button class="sg on">PNG</button><button class="sg">JPEG</button><button class="sg">HEIC</button><button class="sg">More</button></div></div>
+    <div style="margin-top:12px;width:260px">${toggleHTML('a', 'Reduce file size', false)}${toggleHTML('b', 'Remove location and camera data', true)}</div>
+    <div data-centred class="cgrid" style="margin-top:12px"><input class="field" placeholder="Format, e.g. png"><span class="cap">↩</span><span class="cap">esc</span></div></section>
+  <section><h3>Pattern</h3><div class="demo-plate"><div class="plate mo"><div class="pc" data-centred><div class="glyph">${GLYPH[C('glyph') === 'none' ? 'tray' : C('glyph')]}</div><div class="t3">The plate</div></div></div><div class="row"><div class="ctx">Context on the left</div><button class="btn pri"><span class="lbl">One action</span></button></div></div>
+    <div data-centred class="cgrid" style="margin-top:16px"><div class="pbar" style="--p:62"><i></i></div><span class="badge" style="position:static;box-shadow:none">3</span><div class="okc" style="width:30px;height:30px">${ICON.check}</div></div></section></div>
+  </div>`;
+}
+function app() {
+  applyTokens();
+  if (S.scene === 'map') return desktop(false) + mapHTML();
+  if (S.scene === 'system') return desktop(false) + systemHTML();
+  const [W, H] = winWH(), [dw, dh] = deskWH();
+  return desktop(true) + winHTML(A, { x: Math.round((dw - W) / 2 + 40), y: Math.round((dh - H) / 2) });
+}
+
+// ---------- interaction ----------
+function snap() {
+  const w = desk.querySelector('.win.live'); if (!w) return null;
+  const wr = w.getBoundingClientRect(), k = wr.width / w.offsetWidth;
+  return [...w.querySelectorAll('[data-k]')].map(el => { const r = el.getBoundingClientRect(); return { c: el.cloneNode(true), x: (r.left - wr.left) / k, y: (r.top - wr.top) / k, w: r.width / k, h: r.height / k }; });
+}
+function restore(list) {
+  const w = desk.querySelector('.win.live'); if (!w) return;
+  w.querySelectorAll('[data-k]').forEach(el => el.classList.add('enter'));
+  list.forEach(o => { o.c.classList.add('leave'); o.c.classList.remove('enter'); o.c.removeAttribute('data-k'); Object.assign(o.c.style, { position: 'absolute', left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px', margin: 0 }); w.appendChild(o.c); setTimeout(() => o.c.remove(), 400); });
+}
+function renderApp(anim) { const old = anim && C('motion') !== 'instant' ? snap() : null; render(false); if (old) restore(old); save(); }
+let RAF = 0;
+function loop() {
+  cancelAnimationFrame(RAF);
+  const st = A;
+  const f = () => {
+    if (A !== st || st.step !== 'converting' || st.frozen || !liveScene()) return;
+    setP(Math.min(100, (performance.now() - st.t0) / st.dur * 100));
+    if (st.p >= 100) { st.step = 'done'; renderApp(true); } else RAF = requestAnimationFrame(f);
+  };
+  RAF = requestAnimationFrame(f);
+}
+function setP(p) {
+  A.p = p; desk.style.setProperty('--p', p.toFixed(2));
+  const w = desk.querySelector('.win.live'); if (!w) return;
+  w.querySelectorAll('[data-pct]').forEach(e => { e.textContent = Math.floor(p); });
+  w.querySelectorAll('[data-left]').forEach(e => { e.textContent = leftText(A); });
+  w.querySelectorAll('[data-done]').forEach(e => { e.textContent = fmtSize(inThing(A).size * p / 100); });
+  const n = Math.round(p / 5); w.querySelectorAll('.pxs i').forEach((e, i) => e.classList.toggle('on', i < n));
+}
+function startConvert() { if (!A.files.length) return; Object.assign(A, { step: 'converting', menu: false, p: 0, t0: performance.now(), dur: DUR[mode(A.files)] || 3000, frozen: false }); renderApp(true); }
+const itemOf = id => ITEMS.find(x => x[0] === id);
+const validItem = it => !!(it && it[2] && mode(it[2]));
+const noMsgOf = it => !it[2] ? 'Folders can’t be converted. To pack them, use Compress in Finder.' : 'These files can’t be converted together.';
+function dropItem(id) {
+  if (A.step === 'converting') return;
+  const it = itemOf(id); if (!it) return;
+  if (validItem(it)) { A = load(it[2]); renderApp(true); return; }
+  if (A.step === 'empty') {
+    A.no = true; A.noMsg = noMsgOf(it); render(false);
+    const st = A; setTimeout(() => { if (A !== st) return; st.no = false; desk.querySelector('.win.live')?.classList.remove('no'); }, 2500);
+  } else {
+    const c = desk.querySelector('.win.live .row .ctx'); if (c) { c.textContent = 'Apples and oranges. ' + noMsgOf(it); c.classList.add('msg'); }
+  }
+}
+function act(a, v) {
+  const was = A.step;
+  switch (a) {
+    case 'open': if (A.step === 'converting') return; A = load(['sunset']); return renderApp(true);
+    case 'drop': return dropItem(v);
+    case 'fmtmenu': A.menu = A.menu === 'fmt' ? false : 'fmt'; A.menuFresh = !!A.menu; break;
+    case 'optmenu': A.menu = A.menu === 'opts' ? false : 'opts'; A.menuFresh = !!A.menu; break;
+    case 'fmt': A.fmt = v; A.menu = false; A.q = null; break;
+    case 'size': A.size = v; break;
+    case 'tog': A[v] = !A[v]; desk.querySelectorAll(`.win.live [data-a="tog"][data-v="${v}"]`).forEach(b => b.classList.toggle('on', A[v])); setTimeout(() => renderApp(false), 160); return;
+    case 'convert': case 'retry': return startConvert();
+    case 'stop': A.step = 'ready'; A.p = 0; break;
+    case 'again': A = stateFor('empty'); break;
+    case 'other': A.step = 'ready'; A.menu = ['menu', 'chips'].includes(C('picker')) ? 'fmt' : false; A.menuFresh = !!A.menu; break;
+    case 'reveal': { const c = desk.querySelector('.win.live .row .ctx'); if (c) { c.textContent = 'Shown in Finder'; c.classList.add('msg'); } return; }
+    default: return;
+  }
+  renderApp(A.step !== was);
+}
+function refreshSugg(inp) { const anc = inp.parentElement; anc.querySelector('.menu')?.remove(); anc.insertAdjacentHTML('beforeend', suggMenu(A, inp.dataset.dir || 'up')); }
+
+// ================= picker machinery (from the designr template, with directions and groups) =================
+const KEY = `designr-${PRODUCT}-${VERSION}`;
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+S = S || { c: {}, scene: 'map', hover: true };
+// Round 2 locks every round 1 decision. The values are the picks this browser has stored from round 1
+// (or the recommendation if there are none); "Copy my picks" lists them so they can be written in here.
+const R1 = DECISIONS.map(d => d.id);
+if (S.round !== ROUND + .5) { S.round = ROUND + .5; S.before = false; S.unlock = false; S.lockFrom = 'file'; }
+DECISIONS.forEach(d => { d.lock = true; S.c[d.id] = LOCKED[d.id]; });
+DECISIONS.forEach(d => { if (!(d.id in S.c)) S.c[d.id] = d.lock ? LOCKED[d.id] : d.opts[0][0]; });
+PRESETS.monolith = Object.fromEntries(DECISIONS.filter(d => d.id !== 'dir' && !d.r2).map(d => [d.id, d.opts[0][0]]));
+const C = id => (S.before && id in BEFORE ? BEFORE[id] : S.c[id]);
+let A = fresh(), PV = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(PV ? { ...S, c: PV.origC, scene: PV.scene } : S)); } catch (e) {} };
+const desk = document.getElementById('desk'), picker = document.getElementById('picker');
+const shot = location.hash.includes('&shot');
+if (shot) document.body.classList.add('shot');
+function setOpt(id, v) { if (id === 'dir') { Object.assign(S.c, PRESETS[v]); S.c.dir = v; } else S.c[id] = v; }
+function keepLocks() {}   // comparing only; the locks live in LOCKED above
+
+function fit() {
+  const st = document.getElementById('stage').getBoundingClientRect();
+  const k = shot ? 1 : Math.min(st.width / DESK.w, st.height / DESK.h, 1);
+  desk.style.width = (shot ? DESK.w : st.width / k) + 'px'; desk.style.height = (shot ? DESK.h : st.height / k) + 'px';
+  desk.style.transform = `scale(${k})`;
+}
+function render(fade) {
+  if (fade && !shot) {
+    const g = desk.cloneNode(true); g.removeAttribute('id'); g.classList.add('ghost'); g.querySelector('#guides')?.remove();
+    desk.after(g); requestAnimationFrame(() => requestAnimationFrame(() => { g.style.opacity = 0; })); setTimeout(() => g.remove(), 200);
+  }
+  desk.className = 'desk ' + deskClass();
+  desk.innerHTML = app();
+  desk.style.setProperty('--p', (A.p || 0).toFixed(2));
+  A.menuFresh = false;
+  markPreview(); audit(); drawGuides();
+  if (A.step === 'converting' && !A.frozen && liveScene()) loop();
+}
+function preset(id) { S.scene = id; A = stateFor(id); save(); renderPicker(); }
+
+function optLabel(d) {
+  const l = (d.opts.find(o => o[0] === C(d.id)) || [0, C(d.id)])[1];
+  if (d.id !== 'dir') return l;
+  const P = PRESETS[C('dir')], n = DECISIONS.filter(x => x.id !== 'dir' && P && x.id in P && C(x.id) !== P[x.id]).length;
+  return n ? `${l} + ${n} change${n === 1 ? '' : 's'}` : l;
+}
+function renderPicker() {
+  const open = DECISIONS.filter(d => !d.lock), locked = DECISIONS.filter(d => d.lock), P = PRESETS[C('dir')] || {};
+  const radios = d => d.opts.map(([v, l, help], i) => {
+    const tag = d.lock ? (LOCKED[d.id] === v ? '<span class="lk">locked</span>' : '') : d.id === 'dir' ? (i === 0 ? '<span class="rec">recommended</span>' : '') : P[d.id] === v ? '<span class="rec">in direction</span>' : '';
+    return `<button class="pk-opt ${C(d.id) === v ? 'on' : ''}" data-d="${d.id}" data-v="${v}"><span class="r"></span>${esc(l)}<span class="end">${tag}${help ? `<span class="hq" data-help="${esc(help)}">?</span>` : ''}</span></button>`;
+  }).join('');
+  let h = `<h1>${PRODUCT} ${VERSION} · round ${ROUND}</h1><p class="lede">${open.length} open, ${locked.length} locked (rounds 1 and 2). Ready to build. Hover an option to see it. ? explains it.</p>${READ ? `<p class="read">${esc(READ)}</p>` : ''}`;
+  h += `<div class="pk-ba"><button class="pk-btn ${!S.before ? 'on' : ''}" data-a="after">After</button><button class="pk-btn ${S.before ? 'on' : ''}" data-a="before">Before</button><span>B switches. Before = round 1 for every new decision.</span></div>`;
+  h += `<div class="pk-notes"><ul>${HOWTO.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
+  h += `<h2>Jump to</h2><div class="pk-scenes">${SCENES.map(([id, n]) => `<button class="pk-btn ${S.scene === id ? 'on' : ''}" data-scene="${id}">${n}</button>`).join('')}</div>`;
+  h += `<button class="pk-tog ${S.hover !== false ? 'on' : ''}" data-a="hover"><i></i>Preview on hover</button><button class="pk-tog ${S.guides ? 'on' : ''}" data-a="guides"><i></i>Alignment guides (G)</button><button class="pk-tog ${S.agt !== false ? 'on' : ''}" data-a="agt"><i></i>Notes on elements (Agentation)</button><div class="pk-audit" id="agt-state">${esc(AGT_MSG)}</div><div class="pk-audit" id="audit"></div>`;
+  h += `<h2>Open (${open.length})</h2>`;
+  let lastG = '';
+  open.forEach(d => {
+    if (d.g && d.g !== lastG) { h += `<div class="pk-g">${esc(d.g)}</div>`; lastG = d.g; }
+    h += `<div class="pk-dec"><b>${esc(d.name)}</b>${d.fb ? `<div class="pk-new">You said: <q>${esc(d.fb)}</q></div>` : ''}${d.note ? `<p>${esc(d.note)}</p>` : ''}${radios(d)}</div>`;
+  });
+  h += `<h2>Locked (${locked.length})</h2><button class="pk-tog ${S.unlock ? 'on' : ''}" data-a="unlock" style="margin:0 0 10px"><i></i>Unlock to compare</button>`;
+  if (S.unlock) { let lg = ''; locked.forEach(d => { if (d.g && d.g !== lg) { h += `<div class="pk-g">${esc(d.g)}</div>`; lg = d.g; } h += `<div class="pk-dec"><b>${esc(d.name)}</b>${radios(d)}</div>`; }); }
+  else h += locked.map(d => `<div class="pk-lock"><b>${esc(d.name)}</b><span>${esc(optLabel(d))}</span></div>`).join('');
+  h += `<div class="pk-foot"><button class="pk-btn" data-a="copy">Copy my picks</button><button class="pk-btn" data-a="reset">Back to the recommendation</button><button class="pk-btn" data-a="demo">Reset demo data</button></div><textarea id="picks" readonly></textarea>`;
+  const top = picker.scrollTop; picker.innerHTML = h; picker.scrollTop = top;
+  document.getElementById('picks').value = picksText();
+  render();
+}
+function picksText() {
+  const P = PRESETS[C('dir')] || {};
+  const line = d => `- ${d.name}: ${optLabel(d)}${d.id !== 'dir' && P[d.id] !== undefined && C(d.id) !== P[d.id] ? ' (changed from the direction)' : ''}`;
+  const scene = id => (SCENES.find(x => x[0] === id) || [0, id])[1];
+  const notes = (S.notes || []).map(n => `- ${scene(n.scene)} · \`${n.path}\`${n.text ? ` ("${n.text}")` : ''}: ${n.comment}`).join('\n');
+  return `# ${PRODUCT} ${VERSION} round ${ROUND} picks\n## Open\n${DECISIONS.filter(d => !d.lock).map(line).join('\n') || '- Nothing open'}\n## Locked\n${DECISIONS.filter(d => d.lock).map(line).join('\n') || '- Nothing yet'}${notes ? `\n## Notes on elements\n${notes}` : ''}\n## Notes\n- `;
+}
+let AGT_MSG = '';
+function agtMsg(m) { AGT_MSG = m; const el = document.getElementById('agt-state'); if (el) el.textContent = m; }
+const NOTES = {
+  set(a) { const old = (S.notes || []).find(n => n.id === a.id); S.notes = (S.notes || []).filter(n => n.id !== a.id).concat({ id: a.id, scene: old ? old.scene : S.scene, path: a.elementPath, text: NOTES.text(a), comment: a.comment }); NOTES.done(); },
+  text(a) { let el = null; try { el = document.querySelector(a.elementPath); } catch (e) {} while (el && el !== desk && !el.innerText.trim()) el = el.parentElement; return (a.selectedText || el?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60); },
+  del(a) { S.notes = (S.notes || []).filter(n => n.id !== a.id); NOTES.done(); },
+  clear() { S.notes = []; NOTES.done(); },
+  done() { save(); const p = document.getElementById('picks'); if (p) p.value = picksText(); },
+};
+// Hover preview. A direction changes many decisions, so the preview keeps a copy of all picks and the app state.
+function previewOn(id, v) {
+  if (S.hover === false) return;
+  const d = DECISIONS.find(x => x.id === id); if (!d) return;
+  if (PV && PV.id !== id) previewOff(true);
+  if (!PV) PV = { id, origC: { ...S.c }, scene: S.scene, A };
+  if (PV.v === v) return;
+  PV.v = v; S.c = { ...PV.origC }; setOpt(id, v);
+  const keepScene = id === 'dir' && S.scene === 'map';
+  if (d.scene && !keepScene && (S.scene !== d.scene || ['optionsAt', 'picker', 'dir'].includes(id))) { S.scene = d.scene; A = stateFor(d.scene); }
+  render(true);
+}
+function previewOff(silent) { if (!PV) return; S.c = PV.origC; S.scene = PV.scene; A = PV.A; PV = null; save(); if (!silent) render(true); }
+function markPreview() {
+  const d = PV && DECISIONS.find(x => x.id === PV.id);
+  if (d && d.hl) desk.querySelectorAll(d.hl).forEach(el => el.classList.add('pvhl'));
+}
+function audit() {
+  const box = document.getElementById('audit'); if (!box) return;
+  const sz = new Set(), co = new Set(), wt = new Set(), n = {};
+  for (const el of desk.querySelectorAll('*')) {
+    if (el.closest('#guides, [data-os], .leave')) continue;
+    const own = [...el.childNodes].some(x => x.nodeType === 3 && x.textContent.trim()) || (el.matches('input, textarea') && el.value);
+    if (!own) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+    const f = parseFloat(cs.fontSize); sz.add(f); n[f] = (n[f] || 0) + 1; co.add(cs.color); wt.add(cs.fontWeight);
+  }
+  box.innerHTML = `In view: <b>${sz.size}</b> sizes · <b>${co.size}</b> text colours · <b>${wt.size}</b> weights<br>${[...sz].sort((a, b) => b - a).map(f => `${f} px ×${n[f]}`).join(' · ')}`;
+}
+const CENTRED = '[data-centred], .btn';
+function drawGuides() {
+  desk.querySelector('#guides')?.remove(); window.__guides = null;
+  if (!S.guides) return;
+  const k = desk.getBoundingClientRect().width / desk.offsetWidth, dr = desk.getBoundingClientRect();
+  const X = x => (x - dr.left) / k, Y = y => (y - dr.top) / k;
+  let out = '', misses = [], cols = 0;
+  desk.querySelectorAll('[data-area]').forEach(area => {
+    const ar = area.getBoundingClientRect(), L = [], R = [];
+    const vis = r => r.width > 0 && r.height > 0 && r.bottom > ar.top && r.top < ar.bottom;
+    const push = (arr, x, r, what) => arr.push({ x: Math.round(X(x) * 2) / 2, t: Y(r.top), b: Y(r.bottom), l: X(r.left), w: r.width / k, what });
+    const tw = document.createTreeWalker(area, NodeFilter.SHOW_TEXT, { acceptNode: x => x.textContent.trim() ? 1 : 2 });
+    for (let t; (t = tw.nextNode());) {
+      const el = t.parentElement; if (!el || el.closest(CENTRED) || el.closest('[data-os]')) continue;
+      const cs = getComputedStyle(el); if (cs.textAlign === 'center' || cs.textAlign === 'right' || cs.marginLeft === 'auto') continue;
+      const rg = document.createRange(); rg.selectNodeContents(t); const r = rg.getClientRects()[0];
+      if (r && vis(r)) push(L, r.left, r, t.textContent.trim().slice(0, 24));
+    }
+    area.querySelectorAll('input, textarea').forEach(el => {
+      const r = el.getBoundingClientRect(); if (!vis(r) || el.closest(CENTRED)) return;
+      const cs = getComputedStyle(el); push(L, r.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth), r, (el.value || el.placeholder || '').slice(0, 24));
+    });
+    area.querySelectorAll('.ic, svg').forEach(el => {
+      const r = el.getBoundingClientRect(); if (!vis(r) || el.closest(CENTRED)) return;
+      if (!el.previousElementSibling) push(L, r.left, r, 'icon');
+      if (!el.nextElementSibling && !el.nextSibling?.textContent?.trim()) push(R, r.right, r, 'icon');
+    });
+    const group = arr => { const g = []; arr.sort((a, b) => a.x - b.x).forEach(e => { const last = g[g.length - 1]; if (last && e.x - last.x0 <= .75) last.items.push(e); else g.push({ x0: e.x, items: [e] }); }); g.forEach(c => { c.x = c.items.reduce((a, b) => a + b.x, 0) / c.items.length; }); return g; };
+    const lines = (arr, cls) => {
+      const g = group(arr), strong = g.filter(c => c.items.length >= 3);
+      strong.forEach(c => { cols++; out += `<div class="gv ${cls}" style="left:${c.x}px;top:${Y(ar.top)}px;height:${ar.height / k}px"><span>${Math.round(c.x - X(ar.left))}</span></div>`; });
+      g.filter(c => c.items.length < 3).forEach(c => {
+        const near = strong.find(s2 => Math.abs(s2.x - c.x) >= 1 && Math.abs(s2.x - c.x) <= 5); if (!near) return;
+        c.items.forEach(it => { const d = (it.x - near.x).toFixed(1); misses.push({ area: area.dataset.area, what: it.what, x: it.x, off: +d }); out += `<div class="bx" style="left:${it.l}px;top:${it.t}px;width:${Math.max(it.w, 2)}px;height:${it.b - it.t}px"><span>${d > 0 ? '+' : ''}${d}</span></div>`; });
+      });
+    };
+    lines(L, ''); lines(R, 'r');
+    out += `<div class="ol" style="left:${X(ar.left)}px;top:${Y(ar.top)}px;width:${ar.width / k}px;height:${ar.height / k}px"></div>`;
+  });
+  window.__guides = misses;
+  desk.insertAdjacentHTML('beforeend', `<div id="guides">${out}<div class="legend"><b>Alignment guides</b> · G to hide<br>green: shared left edge (3+) · blue: shared right edge<br>red: ${misses.length} item${misses.length === 1 ? '' : 's'} 1 to 5 px off a line · ${cols} lines</div></div>`);
+}
+
+picker.addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  const a = t.dataset.a;
+  if (t.dataset.scene) return preset(t.dataset.scene);
+  if (t.dataset.d) { clearTimeout(PT); if (PV) { S.c = PV.origC; PV = null; } setOpt(t.dataset.d, t.dataset.v); if (R1.includes(t.dataset.d)) keepLocks(); S.before = false; }
+  else if (a === 'before' || a === 'after') S.before = a === 'before';
+  else if (a === 'unlock') S.unlock = !S.unlock;
+  else if (a === 'hover') S.hover = S.hover === false;
+  else if (a === 'guides') S.guides = !S.guides;
+  else if (a === 'agt') { S.agt = S.agt === false; save(); window.AGT?.set(S.agt, true); }
+  else if (a === 'copy') { navigator.clipboard?.writeText(picksText()); t.textContent = 'Copied'; return; }
+  else if (a === 'reset') { DECISIONS.forEach(d => { S.c[d.id] = d.lock ? LOCKED[d.id] : d.opts[0][0]; }); S.before = false; }
+  else if (a === 'demo') A = fresh();
+  else return;
+  save(); renderPicker();
+});
+let PT = null;
+picker.addEventListener('mouseover', ev => {
+  const o = ev.target.closest('.pk-opt[data-d]'), blk = ev.target.closest('.pk-dec');
+  clearTimeout(PT);
+  if (o) PT = setTimeout(() => previewOn(o.dataset.d, o.dataset.v), 90);
+  else if (PV && blk && blk.querySelector(`[data-d="${PV.id}"]`)) return;
+  else if (PV) PT = setTimeout(() => previewOff(), 140);
+});
+picker.addEventListener('mouseleave', () => { clearTimeout(PT); previewOff(); });
+
+// app events
+desk.addEventListener('click', ev => {
+  if (S.scene === 'map') { const m = ev.target.closest('[data-jump]'); if (m) preset(m.dataset.jump); return; }
+  if (S.scene === 'system' || ev.target.closest('input')) return;
+  const t = ev.target.closest('[data-a]');
+  if (!t) { if (A.menu && !ev.target.closest('.menu')) { A.menu = false; A.q = null; renderApp(false); } return; }
+  if (A.menu && !t.closest('.menu') && !['fmtmenu', 'optmenu', 'fmt'].includes(t.dataset.a)) { A.menu = false; }
+  act(t.dataset.a, t.dataset.v);
+});
+let DRAG = null;
+function clearOver() { const w = desk.querySelector('.win.live'); if (!w) return; if (!A.over) w.classList.remove('over'); if (!A.no) w.classList.remove('no'); }
+desk.addEventListener('dragstart', ev => { const f = ev.target.closest('.dfile'); if (!f) return; DRAG = f.dataset.v; ev.dataTransfer.setData('text/plain', DRAG); ev.dataTransfer.effectAllowed = 'copy'; });
+desk.addEventListener('dragend', () => { DRAG = null; clearOver(); });
+desk.addEventListener('dragover', ev => {
+  const w = ev.target.closest('.win.live');
+  if (!w || !DRAG) { clearOver(); return; }
+  ev.preventDefault();
+  if (A.step === 'converting') { ev.dataTransfer.dropEffect = 'none'; return; }
+  ev.dataTransfer.dropEffect = 'copy';
+  const it = itemOf(DRAG), ok = validItem(it);
+  w.classList.toggle('over', ok); w.classList.toggle('no', !ok);
+  w.querySelectorAll('[data-dragname]').forEach(n => { n.textContent = it[1]; });
+  if (!ok) w.querySelectorAll('[data-nomsg]').forEach(n => { n.textContent = noMsgOf(it); });
+});
+desk.addEventListener('dragleave', ev => { const w = desk.querySelector('.win.live'); if (w && ev.relatedTarget && w.contains(ev.relatedTarget)) return; clearOver(); });
+desk.addEventListener('drop', ev => { const w = ev.target.closest('.win.live'); if (!w || !DRAG) return; ev.preventDefault(); const id = DRAG; DRAG = null; clearOver(); dropItem(id); });
+desk.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.in === 'pages') A.pages = t.value;
+  if (t.dataset.in === 'fmt') { A.q = t.value; A.menu = 'type'; refreshSugg(t); }
+});
+desk.addEventListener('focusin', ev => { const t = ev.target; if (t.dataset?.in === 'fmt' && A.menu !== 'type') { A.menu = 'type'; A.q = ''; t.value = ''; refreshSugg(t); } });
+desk.addEventListener('keydown', ev => {
+  const t = ev.target;
+  if (t.dataset?.in !== 'fmt') return;
+  if (ev.key === 'Enter') { const m = matches(A); if (m[0]) { A.fmt = m[0].id; A.q = null; A.menu = false; renderApp(false); } ev.preventDefault(); ev.stopPropagation(); }
+  else if (ev.key === 'Escape') { A.menu = false; A.q = null; renderApp(false); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.target.closest?.('input, textarea') || ev.metaKey || ev.ctrlKey) return;
+  if (ev.key === 'g' || ev.key === 'G') { S.guides = !S.guides; save(); renderPicker(); }
+  else if (ev.key === 'b' || ev.key === 'B') { S.before = !S.before; save(); renderPicker(); }
+  else if (ev.key === 'Enter' && !ev.target.closest?.('#picker') && liveScene() && A.step === 'ready') { ev.preventDefault(); startConvert(); }
+  else if (ev.key === 'Escape' && A.menu) { A.menu = false; renderApp(false); }
+});
+let RT = null;
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (isApple() && C('appleMode') === 'auto') render(false); });
+window.addEventListener('resize', () => { fit(); clearTimeout(RT); RT = setTimeout(() => render(false), 60); });
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1).split('&')[0]; if (id) preset(id); });
+fit();
+const scene0 = location.hash.slice(1).split('&')[0];
+if (scene0 && SCENES.some(s => s[0] === scene0)) preset(scene0); else renderPicker();
+document.fonts?.ready.then(() => { fit(); render(false); });
+</script>
+<div id="agentation"></div>
+<script type="module">
+const deps = '?deps=react@18.3.1,react-dom@18.3.1';
+let lib = null, root = null;
+async function set(on, open) {
+  if (!on) { root?.unmount(); root = null; agtMsg('Off.'); return; }
+  if (root) return;
+  agtMsg('Loading from esm.sh …');
+  try {
+    lib = lib || await Promise.all([import('https://esm.sh/react@18.3.1'), import('https://esm.sh/react-dom@18.3.1/client' + deps), import('https://esm.sh/agentation@3.1.2' + deps)]);
+    const [React, { createRoot }, { Agentation }] = lib;
+    root = createRoot(document.getElementById('agentation'));
+    root.render(React.createElement(Agentation, {
+      appName: `${PRODUCT} ${VERSION} round ${ROUND}`, className: 'agt-host',
+      identifyingAttributes: ['data-area', 'data-k', 'data-a', 'data-v', 'data-jump'],
+      onAnnotationAdd: NOTES.set, onAnnotationUpdate: NOTES.set, onAnnotationDelete: NOTES.del, onAnnotationsClear: NOTES.clear,
+    }));
+    agtMsg('On. ⌘⇧F or the button at the bottom right of the app opens it. Then click an element and write.');
+    if (open) setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F', code: 'KeyF', metaKey: true, shiftKey: true, bubbles: true })), 250);
+  } catch (e) { root = null; agtMsg('Did not load (no network?). The mockup works without it.'); console.info('Agentation did not load.', e); }
+}
+window.AGT = { set };
+if (!shot) set(S.agt !== false); else agtMsg('');
+</script>
+</body>
+</html>
