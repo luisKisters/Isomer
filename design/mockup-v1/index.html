@@ -388,6 +388,36 @@ button.pill:hover { background: var(--ctl-hover); }
 .sys-apple .tg.on .cb-i { background: var(--acc); color: #fff; box-shadow: none; }
 .sys-apple .tg.tg-chip { border: 0; background: var(--raised); color: var(--fg1); box-shadow: var(--btn-shadow); }
 .sys-apple .tg.tg-chip.on { background: var(--acc); color: var(--on-acc); }
+
+/* round 3: the options */
+.odot { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin-left: 2px; flex: none; }
+.btn .chev { display: inline-flex; color: var(--fg3); margin-left: 2px; }
+.fgroup { width: 100%; background: var(--raised); background: color-mix(in srgb, var(--fg1) 5%, transparent); border: .5px solid var(--hairS); border-radius: 10px; padding: 0 12px; text-align: left; }
+.frow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 40px; font-size: var(--fs2); color: var(--fg1); }
+.frow + .frow { border-top: .5px solid var(--hairS); }
+.frow.tg { height: 40px; }
+.frow .fl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frow .sw-i { margin-left: 0; }
+.fpop { height: 22px; padding: 0 6px 0 9px; font-size: var(--fs2); }
+.drawer { width: 100%; max-width: 336px; gap: 14px; justify-content: center; align-items: stretch; }
+.drawer .dhead { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0 4px; }
+.drawer .dhead .nms { text-align: left; align-items: flex-start; }
+.menu.pop3 { width: 320px; padding: 14px 16px 16px; gap: 10px; border-radius: 12px; }
+.menu.pop3 .ptitle { font-size: var(--fs2); font-weight: 600; color: var(--fg1); }
+.menu.pop3 .fgroup { background: color-mix(in srgb, var(--fg1) 6%, transparent); }
+.menu.rt { left: auto; right: 0; transform-origin: top right; }
+.menu.mid3 { left: 50%; margin-left: -160px; transform-origin: bottom center; }
+.menu.szm.mid3 { margin-left: -70px; }
+.menu.pop3.up:not(.mid3) { left: 50%; margin-left: -160px; transform-origin: bottom center; }
+.menu.szm { min-width: 140px; }
+.chips3 { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
+.chip3 { height: 24px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs3); font-weight: 500; color: var(--fg2); background: color-mix(in srgb, var(--fg1) 8%, transparent); white-space: nowrap; width: auto; transition: background-color 120ms var(--ease), color 120ms var(--ease); }
+.chip3:hover { color: var(--fg1); }
+.chip3.on { background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc); }
+.chip3 svg { width: 10px; height: 10px; }
+.sum3 { display: inline-flex; align-items: baseline; gap: 0; white-space: nowrap; }
+.lnk { color: var(--acc); font-size: var(--fs3); padding: 0; }
+.lnk:hover { text-decoration: underline; }
 .desk.sys-apple, .desk.sys-apple.plate-fill, .desk.sys-apple.plate-both { --fillc: color-mix(in srgb, var(--acc) 22%, transparent); }
 .sys-apple .pbar { height: 6px; border-radius: 3px; background: var(--selected); } .sys-apple .pbar i { background: var(--acc); border-radius: 3px; }
 .sys-apple .ringw .bgc { stroke: var(--selected); stroke-width: 4; } .sys-apple .ringw .fgc { stroke: var(--acc); stroke-width: 4; }
@@ -429,7 +459,7 @@ button.pill:hover { background: var(--ctl-hover); }
 <div id="root"><div id="stage"><div class="desk" id="desk"></div></div><aside id="picker"></aside></div>
 <script>
 // ================= edit for each round =================
-const PRODUCT = 'Isomer', VERSION = 'v1', ROUND = 2;
+const PRODUCT = 'Isomer', VERSION = 'v1', ROUND = 3;
 const DESK = { w: 1200, h: 780 };   // the desktop around the window. The window has its own fixed size (decision "Window size").
 const SCENES = [['map', 'Screen map'], ['empty', 'Start'], ['over', 'Dragging a file in'], ['refused', 'Files that don’t go together'], ['ready', 'One photo'], ['menu', 'Format menu open'], ['options', 'Options open'], ['multi', 'Three photos'], ['video', 'A video'], ['pdf', 'PDF: choose pages'], ['converting', 'Converting'], ['done', 'Done'], ['error', 'Couldn’t convert'], ['system', 'Design system']];
 const HOWTO = [
@@ -442,7 +472,7 @@ const HOWTO = [
 const READ = 'Design read: a one-job Mac utility. One black window that never changes size, one object in the middle that carries every step, one primary action per step, Horion’s tokens on OLED black. Dials: DESIGN_VARIANCE 3 · MOTION_INTENSITY 3 · VISUAL_DENSITY 2. (tasteskill not installed; read written by hand.)';
 // Locked in round 2 (the user's picks). Apple replaces look, corners, buttons, typeface and text sizes.
 const LOCKED = { dir: 'monolith', layout: 'bleed', win: '400x340', chrome: 'app', steps: 'none', look: 'oled', plate: 'line', motif: 'plate', radius: 'soft', edge: 'hair', font: 'geist', scale: 'horion', glyph: 'mark', emptyText: 'drop', dragOver: 'line', refused: 'swap', fileView: 'preview', name: 'meta', multi: 'fan', picker: 'menu', menuStyle: 'hints', optionsAt: 'button', toggle: 'checkbox', primary: 'filled', progress: 'fill', done: 'replace', motion: 'fade', system: 'apple', appleMode: 'auto', appleProg: 'download', rowLine: 'none' };
-const BEFORE = { system: 'horion', rowLine: 'line', appleProg: 'locked' };   // B shows round 1
+const BEFORE = { system: 'horion', rowLine: 'line', appleProg: 'locked', optDesign: 'menu' };   // B shows round 1 (and the options as the app has them now)
 
 // Every direction sets all decisions. Monolith is the first option of every decision.
 const PRESETS = {
@@ -453,6 +483,13 @@ const PRESETS = {
 };
 
 const DECISIONS = [
+  { r3: 1, g: 'Round 3 (from your note)', id: 'optDesign', name: 'The options (size, reduce, remove location)', fb: 'ne die options sind immernoch ugly ngl genrall mach mal nh keliens designr mockup dazu wie man das geiler mahcen könnte', note: 'Open “Options open” or “One photo” and click Options. The blue dot on Options means something is not at its default.', scene: 'options', hl: '.win.live .drawer, .win.live .pop3, .win.live .chips3, .win.live .menu.opts, .win.live [data-a="optmenu"]', opts: [
+    ['drawer', 'Options take the window, Done goes back', 'Options fills the window with an Apple form, like a page in System Settings: one rounded group, label on the left, control on the right. Size is a pop-up, the rest are switches. The file stays at the top, small. Done in the bar goes back to the file. No floating panel.'],
+    ['form', 'A popover with a real Apple form', 'A popover over the Options button, with 16 px margins and the same form inside: label left, switch or pop-up right, a line between the rows. The file stays visible behind it.'],
+    ['chips', 'Small tags under the file, no Options button', 'Under the name, one tag per option: “Original size ⌃⌄”, “Smaller file”, “No location”. Click a tag to turn it on; it turns blue. The size tag opens a short menu. Everything is visible at once.'],
+    ['summary', 'One line under the file says what happens', 'Under the name a quiet line: “Original size · keeps location · Change…”. Change… opens the popover form. Nothing new in the bar.'],
+    ['menu', 'Now: a menu with checkmarks', 'What the app has today: Options opens a menu with “Size” and the sizes, then the on/off items with checkmarks.'],
+  ] },
   { r2: 1, g: 'Round 2 (from your note)', id: 'system', name: 'Design system', fb: 'mach auch vom color schene und design system so wie apple eine iteration … ich willk eine iteration haben wo es das offizelel apple design system für sachen nutzt und auch die farben und so', note: 'Apple replaces the locked look, corners, buttons, typeface and text sizes. The layout and every other pick stay.', scene: 'ready', hl: '.win.live', opts: [
     ['apple', 'Apple macOS, large controls (28)', 'Apple’s system colours (window background, label colours, separator, the system blue), SF Pro 15 · 13 · 11, push buttons with a soft shadow, the blue default button, pop-up buttons with the blue chevron box, blue selection in menus, blue switches and checkboxes, a blue progress bar. Large control size, 28 px, as in apps with one main action.'],
     ['appleReg', 'Apple macOS, regular controls (22)', 'The same, with the regular control size of 22 px that most Mac dialogs use.'],
@@ -755,7 +792,7 @@ function stateFor(sc) {
     case 'refused': return { ...E, no: true, noMsg: 'These files can’t be converted together.' };
     case 'ready': return load(['sunset']);
     case 'menu': return { ...load(['sunset']), menu: C('picker') === 'type' ? 'type' : 'fmt' };
-    case 'options': { const s = load(['sunset']); s.strip = true; s.menu = optAt() === 'inmenu' ? 'fmt' : optAt() === 'button' ? 'opts' : false; return s; }
+    case 'options': { const s = load(['sunset']); s.strip = true; s.menu = O3() === 'chips' ? false : optAt() === 'inmenu' ? 'fmt' : optAt() === 'button' ? 'opts' : false; return s; }
     case 'multi': return load(['beach', 'harbour', 'market']);
     case 'video': return load(['holiday']);
     case 'pdf': return { ...load(['lease']), fmt: 'pick', pages: '1-3, 8' };
@@ -788,6 +825,7 @@ function pageSVG(pdf) {
 const artOf = t => t.art ? ART[t.art] : t.kind === 'audio' ? waveSVG() : pageSVG(t.kind === 'pdf' || t.ext === 'pdf');
 const sv = (d, w = 14, vb = 16, sw = 1.5) => `<svg width="${w}" height="${w}" viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICON = {
+  chev: sv('<path d="M4.5 6.5 8 10l3.5-3.5"/>', 11),
   updown: sv('<path d="M5.5 6 8 3.5 10.5 6M5.5 10 8 12.5 10.5 10"/>', 12),
   check: sv('<path d="M3.5 8.5l3 3 6-7"/>', 14, 16, 1.75),
   sliders: sv('<path d="M2.5 5h11M2.5 11h11M6 3v4M10 9v4"/>', 14),
@@ -904,9 +942,54 @@ function pickerHTML(st, dir, where) {
   if (where === 'sentence') return `<span class="anchor"><button class="pill" data-a="fmtmenu"><span class="${mono}">${esc(fm.label)}</span>${ICON.updown}</button>${st.menu === 'fmt' ? fmtMenu(st, 'down mid') : ''}</span>`;
   return `<div class="anchor"><button class="btn mb" data-a="fmtmenu"><span class="${mono}">${esc(fm.label)}</span>${ICON.updown}</button>${st.menu === 'fmt' ? fmtMenu(st, dir) : ''}</div>`;
 }
+// ---- round 3: the options ----
+const O3 = () => C('optDesign');
+const optChanged = st => { const x = extras(st); return !!x && ((st.size || 'orig') !== 'orig' || x.toggles.some(([v]) => st[v])); };
+function sizeLabel(st, x) { return (x.sizes.find(z => z[0] === (st.size || 'orig')) || x.sizes[0])[1]; }
+function sizeMenu(st, x, dir) {
+  return st.sizeMenu ? `<div class="menu ${dir} szm fresh" data-area="menu">${x.sizes.map(([v, l]) => `<button class="mi ${(st.size || 'orig') === v ? 'on' : ''}" data-a="size" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('')}</div>` : '';
+}
+function form3(st) {
+  const x = extras(st); if (!x) return '';
+  let h = '';
+  if (x.sizes) h += `<div class="frow"><span class="fl">Size</span><div class="anchor"><button class="btn mb fpop" data-a="sizemenu"><span>${esc(sizeLabel(st, x))}</span>${ICON.updown}</button>${sizeMenu(st, x, 'down rt')}</div></div>`;
+  h += x.toggles.map(([v, l]) => `<button class="frow tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="fl">${l}</span><span class="sw-i"></span></button>`).join('');
+  return `<div class="fgroup">${h}</div>`;
+}
+function drawerPC(st, k) {
+  const it = inThing(st);
+  return `<div class="pc drawer" data-k="${k}"><div class="dhead">${fileVis(st, 'xs')}<div class="nms"><div class="t1 nm">${esc(it.name)}</div><div class="t3">To ${esc(fmtOf(st).label)}</div></div></div>${form3(st)}</div>`;
+}
+const SHORT = { small: 'Smaller file', strip: 'No location', mute: 'No sound' };
+function chips3(st) {
+  const x = extras(st); if (!x) return '';
+  let h = x.sizes ? `<div class="anchor"><button class="chip3 ${(st.size || 'orig') !== 'orig' ? 'on' : ''}" data-a="sizemenu"><span>${(st.size || 'orig') === 'orig' ? 'Original size' : esc(sizeLabel(st, x))}</span>${ICON.updown}</button>${sizeMenu(st, x, 'up mid3')}</div>` : '';
+  h += x.toggles.map(([v]) => `<button class="chip3 tg ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}">${SHORT[v]}</button>`).join('');
+  return `<div class="chips3">${h}</div>`;
+}
+function summary3(st) {
+  const x = extras(st); if (!x) return '';
+  const parts = [];
+  if (x.sizes) parts.push((st.size || 'orig') === 'orig' ? 'Original size' : sizeLabel(st, x));
+  if (st.small) parts.push('smaller file');
+  if (x.toggles.some(([v]) => v === 'strip')) parts.push(st.strip ? 'no location' : 'keeps location');
+  if (x.toggles.some(([v]) => v === 'mute')) parts.push(st.mute ? 'no sound' : 'keeps sound');
+  return `<div class="anchor sum3"><span class="t3">${esc(parts.join(' · '))}&nbsp;·&nbsp;</span><button class="lnk" data-a="optmenu">Change…</button>${st.menu === 'opts' ? `<div class="menu opts pop3 up mid3 ${fresh_(st)}" data-area="menu"><div class="ptitle">Options</div>${form3(st)}</div>` : ''}</div>`;
+}
+function menu3(st) {
+  const x = extras(st); let h = '';
+  if (x.sizes) h += `<div class="ml">Size</div>` + x.sizes.map(([v, l]) => `<button class="mi ${(st.size || 'orig') === v ? 'on' : ''}" data-a="size" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('') + '<div class="msep"></div>';
+  h += x.toggles.map(([v, l]) => `<button class="mi ${st[v] ? 'on' : ''}" data-a="tog" data-v="${v}"><span class="ck">${ICON.check}</span><span>${l}</span></button>`).join('');
+  return `<div class="menu up ${fresh_(st)}" data-area="menu">${h}</div>`;
+}
 function optBtn(st) {
   if (optAt() !== 'button' || !extras(st)) return '';
-  return `<div class="anchor"><button class="btn" data-a="optmenu">${ICON.sliders}<span>Options</span></button>${st.menu === 'opts' ? `<div class="menu opts up ${fresh_(st)}" data-area="menu">${optsInner(st)}</div>` : ''}</div>`;
+  const o = O3();
+  if (o === 'chips' || o === 'summary') return '';
+  if (o === 'drawer' && st.menu === 'opts') return '';
+  const dot = optChanged(st) ? '<span class="odot"></span>' : '';
+  const panel = st.menu !== 'opts' ? '' : o === 'form' ? `<div class="menu opts pop3 up ${fresh_(st)}" data-area="menu"><div class="ptitle">Options</div>${form3(st)}</div>` : o === 'menu' ? menu3(st) : '';
+  return `<div class="anchor"><button class="btn" data-a="optmenu">${ICON.sliders}<span>Options</span>${o === 'menu' ? '<span class="chev">' + ICON.chev + '</span>' : ''}${dot}</button>${panel}</div>`;
 }
 const pagesField = st => st.fmt === 'pick' ? `<input class="field pages num" data-in="pages" placeholder="Pages, e.g. 1-3, 5, 8-" value="${esc(st.pages)}">` : '';
 const inlineOpts = st => optAt() === 'inline' && extras(st) ? `<div class="inl">${optsInner(st)}</div>` : '';
@@ -920,9 +1003,12 @@ function emptyPC(k, st) {
   return `<div class="pc" data-k="${k}" data-centred>${g === 'none' ? '' : `<div class="glyph">${GLYPH[g]}</div>`}<div class="sw t1"><span class="s-idle">${t}</span><span class="s-over">Release to add</span><span class="s-no">Apples and oranges</span></div><div class="sw t3"><span class="s-idle">${sub}</span><span class="s-over" data-dragname>${esc(st.dragName || 'Sunset.jpg')}</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div></div>`;
 }
 function readyPC(st, k, where) {
+  if (O3() === 'drawer' && st.menu === 'opts' && extras(st)) return drawerPC(st, k);
   const tiles = C('picker') === 'tiles', crowd = tiles || (optAt() === 'inline' && extras(st)) || st.fmt === 'pick';
   let h = fileVis(st, crowd ? 'm' : 'l') + namesHTML(inThing(st));
   if (tiles) h += pickerHTML(st, 'down', where);
+  if (O3() === 'chips') h += chips3(st);
+  if (O3() === 'summary') h += summary3(st);
   return `<div class="pc" data-k="${k}" data-centred>${h}${inlineOpts(st)}${pagesField(st)}</div>`;
 }
 function applePC(st, k, sz, names) {
@@ -960,6 +1046,7 @@ function row(st) {
   const s = st.step, lay = C('layout');
   let h;
   if (s === 'empty') h = `<div class="ctx sw"><span class="s-idle">Or right-click files in Finder</span><span class="s-no" data-nomsg>${esc(st.noMsg || 'These files can’t be converted together.')}</span></div><button class="btn" data-a="open">Open…</button>`;
+  else if (s === 'ready' && O3() === 'drawer' && st.menu === 'opts' && extras(st)) h = `<div class="ctx"></div><button class="btn quiet" data-a="optreset">Reset</button><button class="btn pri" data-a="optdone"><span class="lbl">Done</span></button>`;
   else if (s === 'ready') { const inRow = (lay === 'stage' || lay === 'bleed') && C('picker') !== 'tiles'; h = `${inRow ? pickerHTML(st, 'up', 'row') : ''}${optBtn(st)}<div class="ctx"></div>${convertBtn(st)}`; }
   else if (s === 'converting' && appleProg() === 'finder') h = `<div class="ctx aprow"><div class="t4 nm">Converting to ${esc(fmtOf(st).label)}…</div><div class="pbar"><i></i></div><div class="t4 num"><span data-done>${fmtSize(inThing(st).size * st.p / 100)}</span> of ${fmtSize(inThing(st).size)} · <span data-left>${leftText(st)}</span></div></div><button class="xbtn" data-a="stop" title="Stop">${ICON.xcirc}</button>`;
   else if (s === 'converting' && appleProg() === 'download') h = `<div class="ctx num">Converting… <span data-pct>${Math.floor(st.p)}</span> % · <span data-left>${leftText(st)}</span></div>`;
@@ -1112,8 +1199,11 @@ function act(a, v) {
     case 'fmtmenu': A.menu = A.menu === 'fmt' ? false : 'fmt'; A.menuFresh = !!A.menu; break;
     case 'optmenu': A.menu = A.menu === 'opts' ? false : 'opts'; A.menuFresh = !!A.menu; break;
     case 'fmt': A.fmt = v; A.menu = false; A.q = null; break;
-    case 'size': A.size = v; break;
-    case 'tog': A[v] = !A[v]; desk.querySelectorAll(`.win.live [data-a="tog"][data-v="${v}"]`).forEach(b => b.classList.toggle('on', A[v])); setTimeout(() => renderApp(false), 160); return;
+    case 'size': A.size = v; A.sizeMenu = false; if (O3() === 'menu') A.menu = false; break;
+    case 'sizemenu': A.sizeMenu = !A.sizeMenu; return renderApp(false);
+    case 'optdone': A.menu = false; A.sizeMenu = false; break;
+    case 'optreset': A.size = 'orig'; A.small = A.strip = A.mute = false; A.sizeMenu = false; break;
+    case 'tog': A[v] = !A[v]; if (O3() === 'menu' && A.menu === 'opts') { A.menu = false; break; } desk.querySelectorAll(`.win.live [data-a="tog"][data-v="${v}"]`).forEach(b => b.classList.toggle('on', A[v])); setTimeout(() => renderApp(false), 160); return;
     case 'convert': case 'retry': return startConvert();
     case 'stop': A.step = 'ready'; A.p = 0; break;
     case 'again': A = stateFor('empty'); break;
@@ -1134,9 +1224,9 @@ S = S || { c: {}, scene: 'map', hover: true };
 // (or the recommendation if there are none); "Copy my picks" lists them so they can be written in here.
 const R1 = DECISIONS.map(d => d.id);
 if (S.round !== ROUND + .5) { S.round = ROUND + .5; S.before = false; S.unlock = false; S.lockFrom = 'file'; }
-DECISIONS.forEach(d => { d.lock = true; S.c[d.id] = LOCKED[d.id]; });
+DECISIONS.forEach(d => { if (d.r3) return; d.lock = true; S.c[d.id] = LOCKED[d.id]; });
 DECISIONS.forEach(d => { if (!(d.id in S.c)) S.c[d.id] = d.lock ? LOCKED[d.id] : d.opts[0][0]; });
-PRESETS.monolith = Object.fromEntries(DECISIONS.filter(d => d.id !== 'dir' && !d.r2).map(d => [d.id, d.opts[0][0]]));
+PRESETS.monolith = Object.fromEntries(DECISIONS.filter(d => d.id !== 'dir' && !d.r2 && !d.r3).map(d => [d.id, d.opts[0][0]]));
 const C = id => (S.before && id in BEFORE ? BEFORE[id] : S.c[id]);
 let A = fresh(), PV = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(PV ? { ...S, c: PV.origC, scene: PV.scene } : S)); } catch (e) {} };
@@ -1178,7 +1268,7 @@ function renderPicker() {
     const tag = d.lock ? (LOCKED[d.id] === v ? '<span class="lk">locked</span>' : '') : d.id === 'dir' ? (i === 0 ? '<span class="rec">recommended</span>' : '') : P[d.id] === v ? '<span class="rec">in direction</span>' : '';
     return `<button class="pk-opt ${C(d.id) === v ? 'on' : ''}" data-d="${d.id}" data-v="${v}"><span class="r"></span>${esc(l)}<span class="end">${tag}${help ? `<span class="hq" data-help="${esc(help)}">?</span>` : ''}</span></button>`;
   }).join('');
-  let h = `<h1>${PRODUCT} ${VERSION} · round ${ROUND}</h1><p class="lede">${open.length} open, ${locked.length} locked (rounds 1 and 2). Ready to build. Hover an option to see it. ? explains it.</p>${READ ? `<p class="read">${esc(READ)}</p>` : ''}`;
+  let h = `<h1>${PRODUCT} ${VERSION} · round ${ROUND}</h1><p class="lede">${open.length} open, ${locked.length} locked (rounds 1 and 2). Hover an option to see it. ? explains it.</p>${READ ? `<p class="read">${esc(READ)}</p>` : ''}`;
   h += `<div class="pk-ba"><button class="pk-btn ${!S.before ? 'on' : ''}" data-a="after">After</button><button class="pk-btn ${S.before ? 'on' : ''}" data-a="before">Before</button><span>B switches. Before = round 1 for every new decision.</span></div>`;
   h += `<div class="pk-notes"><ul>${HOWTO.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
   h += `<h2>Jump to</h2><div class="pk-scenes">${SCENES.map(([id, n]) => `<button class="pk-btn ${S.scene === id ? 'on' : ''}" data-scene="${id}">${n}</button>`).join('')}</div>`;
@@ -1317,8 +1407,10 @@ desk.addEventListener('click', ev => {
   if (S.scene === 'map') { const m = ev.target.closest('[data-jump]'); if (m) preset(m.dataset.jump); return; }
   if (S.scene === 'system' || ev.target.closest('input')) return;
   const t = ev.target.closest('[data-a]');
-  if (!t) { if (A.menu && !ev.target.closest('.menu')) { A.menu = false; A.q = null; renderApp(false); } return; }
-  if (A.menu && !t.closest('.menu') && !['fmtmenu', 'optmenu', 'fmt'].includes(t.dataset.a)) { A.menu = false; }
+  const keep = el => el.closest('.menu, .drawer');
+  if (!t) { if ((A.menu || A.sizeMenu) && !keep(ev.target)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; A.sizeMenu = false; A.q = null; renderApp(false); } return; }
+  if (A.sizeMenu && t.dataset.a !== 'sizemenu' && t.dataset.a !== 'size') A.sizeMenu = false;
+  if (A.menu && !keep(t) && !['fmtmenu', 'optmenu', 'fmt', 'optdone', 'optreset'].includes(t.dataset.a)) { if (!(O3() === 'drawer' && A.menu === 'opts')) A.menu = false; }
   act(t.dataset.a, t.dataset.v);
 });
 let DRAG = null;

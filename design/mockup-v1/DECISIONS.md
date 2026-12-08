@@ -62,6 +62,18 @@ Every decision has 2 to 5 options. The first option is the recommendation. Toget
 | | Done | New file + check · Before → after · Check + message |
 | Motion | Change of step | Crossfade 160 ms · Rise 180 ms · Scale 200 ms · None |
 
+## Open in round 3
+You said: “ne die options sind immernoch ugly ngl genrall mach mal nh keliens designr mockup dazu wie man das geiler mahcen könnte”
+
+The options (size, reduce, remove location), scene “Options open”:
+- **Options take the window, Done goes back** (recommended): an Apple form (one rounded group, label left, control right; Size is a pop-up, the rest are switches) replaces the file. The file stays small at the top. Bar: Reset, Done.
+- A popover with a real Apple form: the same form in a popover over the Options button.
+- Small tags under the file, no Options button: “Original size”, “Smaller file”, “No location”; blue when on.
+- One line under the file says what happens: “Original size · keeps location · Change…”; Change… opens the popover form.
+- Now: a menu with checkmarks (the app today; also the Before view, B).
+
+A blue dot on Options shows that something is not at its default (drawer, popover and menu).
+
 ## Locked (rounds 1 and 2)
 Nothing is open. Picks as pasted by the user ("Copy my picks", round 2):
 - Round 2: Design system **Apple macOS, large controls (28)** · Apple appearance **Like the Mac** · While converting **A stop circle on the preview** · Line above the bottom bar **No line**.
