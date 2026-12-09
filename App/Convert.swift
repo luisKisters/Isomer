@@ -90,6 +90,7 @@ final class Converter {
                 case "aud": try audio(op, file)
                 case "pdf": try pdf(op, file)
                 case "doc": try document(op, file)
+                case "arc": try archive(op, file)
                 default: throw Fail(L("Unbekannte Aktion \(action)", "Unknown action \(action)"))
                 }
             } catch let n as Note {
@@ -1059,6 +1060,26 @@ final class Converter {
                 try data.write(to: out)
             default: throw Fail(L("Unbekannte Dokumentaktion \(op)", "Unknown document action \(op)"))
             }
+        }
+    }
+
+    // MARK: Archives
+
+    /// Repacks the entries into another archive format with the system bsdtar (no unpacking to disk)
+    func archive(_ op: String, _ file: URL) throws {
+        if Kinds.norm(file) == op { throw Note(L("\(file.lastPathComponent) ist schon in diesem Format.", "\(file.lastPathComponent) is already in this format.")) }
+        let format: [String] = switch op {
+        case "zip": ["--format", "zip"]
+        case "tar": ["--format", "pax"]
+        case "tar.gz": ["--format", "pax", "-z"]
+        case "tar.bz2": ["--format", "pax", "-j"]
+        case "tar.xz": ["--format", "pax", "-J"]
+        case "7z": ["--format", "7zip"]
+        default: throw Fail(L("Unbekannte Archivaktion \(op)", "Unknown archive action \(op)"))
+        }
+        try produce(file.deletingLastPathComponent(), Kinds.stem(file), op) { out in
+            // without Finder's resource fork copies, which only make sense inside a ZIP
+            try run("bsdtar", ["-c", "-f", out.path] + format + ["--exclude", "__MACOSX", "--exclude", "._*", "@" + file.path])
         }
     }
 

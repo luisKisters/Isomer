@@ -9,7 +9,7 @@
 
 <p align="center">
   Dateien direkt im Finder umwandeln, per Rechtsklick.<br>
-  Bilder, Videos, Audio, PDFs und Dokumente. Kostenlos, ohne Werbung, alles bleibt auf dem Mac.
+  Bilder, Videos, Audio, PDFs, Dokumente und Archive. Kostenlos, ohne Werbung, alles bleibt auf dem Mac.
 </p>
 
 <p align="center">
@@ -57,6 +57,7 @@ Du kannst Isomer auch ganz normal öffnen und Dateien ins Fenster oder auf das D
 | **Audio**<br><sub>MP3, M4A, WAV, FLAC, AIFF, OGG …</sub> | MP3, M4A, WAV, FLAC, AIFF, Opus, Dateigröße verringern |
 | **PDF** | verkleinern, Seiten einzeln speichern, in zwei Hälften teilen, Seiten auswählen, zusammenfügen, in JPEG, PNG, Word oder Text |
 | **Dokumente**<br><sub>Word, ODT, RTF, HTML, Text, Markdown, EPUB</sub> | PDF, Word, OpenDocument, RTF, Text, HTML, E-Book (EPUB) |
+| **Archive**<br><sub>ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, 7-Zip</sub> | ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, 7-Zip |
 
 ### Mehrere Dateien auf einmal
 

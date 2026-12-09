@@ -9,7 +9,7 @@
 
 <p align="center">
   Convert files right in Finder with a right-click.<br>
-  Images, videos, audio, PDFs and documents. Free, no ads, everything stays on your Mac.
+  Images, videos, audio, PDFs, documents and archives. Free, no ads, everything stays on your Mac.
 </p>
 
 <p align="center">
@@ -57,6 +57,7 @@ You can also open Isomer like any other app and drop files into its window or on
 | **Audio**<br><sub>MP3, M4A, WAV, FLAC, AIFF, OGG …</sub> | MP3, M4A, WAV, FLAC, AIFF, Opus, reduce file size |
 | **PDF** | make smaller, save pages separately, split into two halves, choose pages, merge, to JPEG, PNG, Word or text |
 | **Documents**<br><sub>Word, ODT, RTF, HTML, text, Markdown, EPUB</sub> | PDF, Word, OpenDocument, RTF, plain text, HTML, e-book (EPUB) |
+| **Archives**<br><sub>ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, 7-Zip</sub> | ZIP, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, 7-Zip |
 
 ### Many files at once
 

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 final class ConvertDialog: NSObject, NSWindowDelegate {
     /// media = videos and audio mixed (everything becomes audio), merge = images and PDFs mixed
-    enum Mode: String { case image, video, audio, media, pdf, document, merge }
+    enum Mode: String { case image, video, audio, media, pdf, document, archive, merge }
 
     let files: [URL]
     let mode: Mode
@@ -27,8 +27,8 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
 
     /// Why the selection can't be converted: short title (one line in the app window) and an explanation, nil if everything fits
     static func problem(_ urls: [URL]) -> (title: String, detail: String)? {
-        let what = L("Isomer wandelt Bilder, Videos, Audio, PDFs, Dokumente und E-Books um.",
-                     "Isomer converts images, videos, audio, PDFs, documents, and e-books.")
+        let what = L("Isomer wandelt Bilder, Videos, Audio, PDFs, Dokumente, E-Books und Archive um.",
+                     "Isomer converts images, videos, audio, PDFs, documents, e-books, and archives.")
         let folders = urls.filter { $0.hasDirectoryPath && !((try? $0.resourceValues(forKeys: [.isPackageKey]).isPackage) ?? false) }
         if !folders.isEmpty {
             return (L("Ordner lassen sich nicht umwandeln", "Folders can’t be converted"),
@@ -47,9 +47,9 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
             return (title, what)
         }
         if mode(for: Set(urls.map(Kinds.kind))) == nil {
-            return (L("Äpfel und Birnen", "Apples and Oranges"),
-                    L("Diese Dateien lassen sich nicht zusammen umwandeln. Wähle Dateien einer Art aus: Bilder, Videos und Audio, PDFs oder Dokumente.",
-                      "These files can’t be converted together. Select files of one kind: images, video and audio, PDFs, or documents."))
+            return (L("Diese Dateien passen nicht zusammen", "These files don’t go together"),
+                    L("Diese Dateien lassen sich nicht zusammen umwandeln. Wähle Dateien einer Art aus: Bilder, Videos und Audio, PDFs, Dokumente oder Archive.",
+                      "These files can’t be converted together. Select files of one kind: images, video and audio, PDFs, documents, or archives."))
         }
         return nil
     }
@@ -66,6 +66,7 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
         case .audio: return .audio
         case .pdf: return .pdf
         case .document: return .document
+        case .archive: return .archive
         default: return nil
         }
     }
@@ -179,6 +180,11 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
                                    ("-", ""), ("epub", L("E-Book (EPUB)", "E-Book (EPUB)"))]), fallback: "pdf")
             _ = row("Format:", main)
 
+        case .archive:
+            main = popup(targets([("zip", "ZIP"), ("tar.gz", "TAR.GZ"), ("tar", "TAR"), ("tar.xz", "TAR.XZ"), ("tar.bz2", "TAR.BZ2"), ("7z", "7-Zip")]),
+                         fallback: single == "zip" ? "tar.gz" : "zip")
+            _ = row("Format:", main)
+
         case .merge:
             main = popup([("merge", L("Zu einer PDF zusammenfügen", "Merge into one PDF"))], remember: false)
             _ = row(L("Aktion:", "Action:"), main)
@@ -268,6 +274,7 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
         case .audio: L("Audiodateien", "Audio Files")
         case .pdf: "PDFs"
         case .document: L("Dokumente", "Documents")
+        case .archive: L("Archive", "Archives")
         case .media, .merge: L("Dateien", "Files")
         }
     }
@@ -328,7 +335,7 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
                 resize()
             }
             ok.isEnabled = !pick || !(pages?.stringValue.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
-        case .document, .merge:
+        case .document, .archive, .merge:
             ok.isEnabled = true
         }
     }
@@ -363,6 +370,7 @@ final class ConvertDialog: NSObject, NSWindowDelegate {
             if m == "pick" { return "pdf.pick:" + (pages?.stringValue ?? "") }
             return "pdf.\(m)"
         case .document: return "doc.\(m)"
+        case .archive: return "arc.\(m)"
         case .merge: return "any.merge"
         }
     }
