@@ -43,9 +43,14 @@ final class AppWindow: NSObject, NSWindowDelegate {
         stage.leaving = { [weak self] in self?.leaving() }
         stage.refused = { [weak self] files in self?.flashRefused(files) }
         stage.dropped = { [weak self] files in self?.open(files) }
-        // Escape stops a conversion, as the Stop button did before
+        // Escape stops a conversion, as the Stop button did before. With files in the window, it removes them again.
         stage.cancel = { [weak self] in
-            if self?.phase == .working { self?.onStop() }
+            guard let self else { return }
+            switch self.phase {
+            case .working: self.onStop()
+            case .ready, .done, .failed: self.reset()
+            case .start: break
+            }
         }
         window.initialFirstResponder = stage
         showStart(animated: false)
