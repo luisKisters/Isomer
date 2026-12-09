@@ -1070,15 +1070,15 @@ final class Converter {
         if Kinds.norm(file) == op { throw Note(L("\(file.lastPathComponent) ist schon in diesem Format.", "\(file.lastPathComponent) is already in this format.")) }
         let format: [String] = switch op {
         case "zip": ["--format", "zip"]
-        case "tar": ["--format", "pax"]
-        case "tar.gz": ["--format", "pax", "-z"]
-        case "tar.bz2": ["--format", "pax", "-j"]
-        case "tar.xz": ["--format", "pax", "-J"]
+        case "tar": ["--format", "gnutar"]
+        case "tar.gz": ["--format", "gnutar", "-z"]
+        case "tar.bz2": ["--format", "gnutar", "-j"]
+        case "tar.xz": ["--format", "gnutar", "-J"]
         case "7z": ["--format", "7zip"]
         default: throw Fail(L("Unbekannte Archivaktion \(op)", "Unknown archive action \(op)"))
         }
         try produce(file.deletingLastPathComponent(), Kinds.stem(file), op) { out in
-            // without Finder's resource fork copies, which only make sense inside a ZIP
+            // without Finder's resource fork copies; GNU tar format, because pax on macOS writes them back as "._" entries
             try run("bsdtar", ["-c", "-f", out.path] + format + ["--exclude", "__MACOSX", "--exclude", "._*", "@" + file.path])
         }
     }
